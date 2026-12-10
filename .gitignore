@@ -1,0 +1,21 @@
+.build/
+dist/
+.DS_Store
+docs/superpowers/
+
+# Screenshot renders: only the ones the README or wiki show are tracked (the render tests write them all).
+docs/screenshots/*
+!docs/screenshots/finder.png
+!docs/screenshots/name-hud.png
+!docs/screenshots/panel-60.png
+!docs/screenshots/panel-key-filter.png
+!docs/screenshots/panel-remember-inline.png
+!docs/screenshots/panel-review-expanded.png
+!docs/screenshots/panel-sort-by-app.png
+!docs/screenshots/settings-presets.png
+!docs/screenshots/settings-sources.png
+!docs/screenshots/welcome.png
+!docs/screenshots/window-all-60.png
+!docs/screenshots/window-found.png
+!docs/screenshots/window-hidden.png
+!docs/screenshots/window-stale.png

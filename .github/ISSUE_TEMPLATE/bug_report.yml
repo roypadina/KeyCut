@@ -1,0 +1,40 @@
+name: Bug report
+description: Something isn't working as expected
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Press ⌘⇧K in Safari
+        2. Open the quick list
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      placeholder: "15.3"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: KeyCut version and install method
+      placeholder: "0.1.0, Homebrew"
+    validations:
+      required: true
+  - type: textarea
+    id: apps
+    attributes:
+      label: Affected apps and shortcuts
+      description: Which app was in front, and which shortcut (as KeyCut shows it, e.g. Hyper+C)?
