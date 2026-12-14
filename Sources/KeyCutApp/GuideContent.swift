@@ -16,7 +16,7 @@ enum GuideApp {
     static func present(_ window: NSWindow) { AccessoryWindows.shared.show(window) }
 
     /// A release with Added/Changed entries that deliberately gets no What's New page: set to that version.
-    static let reviewedFor = "0.1.0"
+    static let reviewedFor = "0.1.1"
 
     static let tour: [GuidePage] = [
         GuidePage(tour: "menu-bar", introduced: "0.1.0",
