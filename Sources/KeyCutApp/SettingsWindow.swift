@@ -11,6 +11,7 @@ final class AccessoryWindows: NSObject, NSWindowDelegate {
     static let log = Logger(subsystem: "com.padina.keycut", category: "activation")
 
     func show(_ window: NSWindow) {
+        Self.closeQuickList()  // a window opened from the quick list closes it right away
         SupportPanel.interrupt()  // every window opens through here: a Ko-fi card still open counts as "Ask me in 2 weeks"
         window.delegate = self
         NSApp.setActivationPolicy(.regular)
@@ -19,6 +20,8 @@ final class AccessoryWindows: NSObject, NSWindowDelegate {
         window.makeKeyAndOrderFront(nil)
         keepFront(window)
     }
+
+    static func closeQuickList() { for case let panel as QuickPanel in NSApp.windows { panel.close() } }
 
     /// shortcut: ~0.5 s after the .accessory → .regular switch macOS hands activation back to the previous app (traced:
     /// Settings behind Ghostex, no click). Take it back once, within 1.5 s of the show, and only if there was no click or key

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Any window opened from the quick list (Settings, Shortcuts, About, Guide, an update) now closes the list right away instead of leaving it open until you click elsewhere.
+
 ## [0.1.0] - 2026-12-11
 
 ### Added
