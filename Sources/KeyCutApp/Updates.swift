@@ -4,7 +4,7 @@ import Sparkle
 /// Sparkle updater: feed URL + public key come from Info.plist.
 @MainActor enum Updates {
     static let controller = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: presenter, userDriverDelegate: presenter)
-    static func check() { controller.checkForUpdates(nil) }
+    static func check() { AccessoryWindows.closeQuickList(); controller.checkForUpdates(nil) }  // the checking/up-to-date/error windows skip the delegate below
     /// Version of an update Sparkle found that is not installed yet; nil when none is known.
     static var availableVersion: String? { Info.shared.version }
     /// Observable so the SwiftUI menu re-renders when an update is found (statics aren't tracked).
