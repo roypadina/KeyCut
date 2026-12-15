@@ -47,7 +47,7 @@ enum GuideApp {
 
     /// What's New pages, one per feature worth showing after an update. Everything in 0.1.0 is in the tour.
     static let news: [GuidePage] = [
-        GuidePage(news: "fixes", introduced: "NEXT",
+        GuidePage(news: "fixes", introduced: "0.1.2",
                   title: "Fixes in this update",
                   text: "Any window you open from the quick list, such as Settings, Shortcuts, About or the Guide, now closes the list right away.",
                   picture: "The menu bar with KeyCut's icon and its dot, over the quick list.", art: .menuBar)
