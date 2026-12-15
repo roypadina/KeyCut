@@ -46,7 +46,12 @@ enum GuideApp {
     ]
 
     /// What's New pages, one per feature worth showing after an update. Everything in 0.1.0 is in the tour.
-    static let news: [GuidePage] = []
+    static let news: [GuidePage] = [
+        GuidePage(news: "fixes", introduced: "NEXT",
+                  title: "Fixes in this update",
+                  text: "Any window you open from the quick list, such as Settings, Shortcuts, About or the Guide, now closes the list right away.",
+                  picture: "The menu bar with KeyCut's icon and its dot, over the quick list.", art: .menuBar)
+    ]
 
     /// Pilot builds before the kit kept the guide in guide.json: a "seen" there carries over once, then the file goes.
     static func migrateLegacyState(_ store: GuideStore = GuideLauncher.store,
