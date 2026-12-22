@@ -56,6 +56,14 @@ struct SupportPromptTests {
         #expect(mayAsk(s, day: 376), "the first ask has rolled out of the window")
     }
 
+    @Test("a card cut off by a quit counts as a snooze")
+    func shownButNeverAnswered() {
+        var s = SupportPromptState()
+        s.recordShown(install.addingTimeInterval(10 * day))
+        #expect(mayAsk(s, day: 10.1) == false)
+        #expect(mayAsk(s, day: 24))
+    }
+
     @Test("old or partial saved state still decodes")
     func oldStateDecodes() throws {
         #expect(try JSONDecoder().decode(SupportPromptState.self, from: Data("{}".utf8)) == SupportPromptState())

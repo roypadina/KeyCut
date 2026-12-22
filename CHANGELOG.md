@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- If KeyCut quits or your Mac shuts down while the Ko-fi card is open, the card waits two weeks before it can come back. It could return after the next use of the quick list.
+
 ## [0.1.2] - 2026-12-15
 
 ### Changed
