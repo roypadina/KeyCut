@@ -49,7 +49,7 @@ enum GuideApp {
     static let news: [GuidePage] = [
         GuidePage(news: "fixes", introduced: "0.1.2", updated: "0.1.3", changed: "Lists the fixes in this update",
                   title: "Fixes in this update",
-                  text: "If KeyCut quits or your Mac shuts down while the Ko-fi card is open, the card now waits two weeks before it comes back.",
+                  text: "Maintenance release: small internal fixes, nothing changes in how you use the app.",
                   picture: "The menu bar with KeyCut's icon and its dot, over the quick list.", art: .menuBar)
     ]
 
