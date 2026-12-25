@@ -30,7 +30,7 @@ body:
     id: version
     attributes:
       label: KeyCut version and install method
-      placeholder: "0.1.2, Homebrew"
+      placeholder: "0.1.3, Homebrew"
     validations:
       required: true
   - type: textarea
