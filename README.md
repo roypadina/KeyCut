@@ -31,7 +31,7 @@ each new one, and gives you a searchable list of **only the shortcuts you chose*
 brew install --cask roypadina/tap/keycut
 ```
 
-<img src="docs/screenshots/panel-60.png" alt="KeyCut quick list: Review folded into one row with 1 waiting, then your shortcuts in one list, most used first, each row with its app's icon and name, a description and one keycap; NtfyBar named as the owner of Hyper+C" width="420">
+<img src="docs/screenshots/panel-60.png" alt="KeyCut quick list: Review folded into one row with 1 waiting, then your shortcuts in one list, most used first, each row with its app's icon and name, a description and one keycap; a warning mark on Hyper+C, which another app also uses" width="420">
 
 <img src="docs/screenshots/window-all-60.png" alt="The Shortcuts window: a sidebar with All Shortcuts, Review and Global, then every app with its icon and count; the list shows Global and Calendar shortcuts with use counts, last use and keycaps" width="700">
 
