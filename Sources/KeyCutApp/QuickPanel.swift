@@ -776,7 +776,7 @@ private struct RememberInline: View {
             Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 8) {
                 GridRow {
                     Text("What it does").gridColumnAlignment(.trailing)
-                    TextField("What it does", text: $state.draftNote, prompt: Text("Open the command palette"))
+                    TextField("What it does", text: $state.draftNote, prompt: Theme.look.example("Open the command palette"))
                         .textFieldStyle(.roundedBorder)
                         .labelsHidden()
                         .focused($focused)

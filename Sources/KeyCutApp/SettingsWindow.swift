@@ -2,6 +2,7 @@ import AppKit
 import OSLog
 import SwiftUI
 import KeyCutCore
+import PadinaDesignSystem
 
 /// Real windows from a menu-bar-only app (MBX-15): Dock icon and menu bar while one is open, back to
 /// `.accessory` when the last one closes. Alert panels can't become main, so they don't count.
@@ -69,73 +70,33 @@ final class AccessoryWindows: NSObject, NSWindowDelegate {
 }
 
 /// Own Settings window (MBX-16): `SettingsLink`/`openSettings` are unreliable in a menu-bar-only app.
-/// `NSTabViewController` keeps the tabs as toolbar icons; a SwiftUI `TabView` in a plain `NSWindow`
-/// would draw in-window tabs instead.
 @MainActor
 final class SettingsWindow {
     static let shared = SettingsWindow()
+    static let lastPageKey = "settingsTab"
     var controller: AppController?  // set once in AppDelegate
     private var window: NSWindow?
 
-    /// `tab`: a pane's label ("Presets") to open on.
+    /// `tab`: a page's title ("Presets") to open on.
     func show(tab: String? = nil) {
         guard let controller else { return }
-        if let tab { UserDefaults.standard.set(tab, forKey: SettingsTabs.lastTabKey) }
+        if let tab { UserDefaults.standard.set(tab, forKey: Self.lastPageKey) }
         if window == nil {
-            let tabs = SettingsTabs()
-            tabs.tabStyle = .toolbar
-            // Each pane gets its own height (SET-8): grouped forms have no intrinsic height.
-            add(tabs, "General", "gearshape", GeneralSettingsView(controller: controller), height: 600)
-            add(tabs, "Ignored", "eye.slash", IgnoredSettingsView(controller: controller), height: 480)
-            add(tabs, "Sources", "square.stack.3d.up", SourcesSettingsView(controller: controller), height: 520)
-            add(tabs, "Presets", "rectangle.stack", PresetsSettingsView(controller: controller), height: 600)
-            if let last = UserDefaults.standard.string(forKey: SettingsTabs.lastTabKey),  // reopen on the last pane (SET-3)
-               let index = tabs.tabViewItems.firstIndex(where: { $0.label == last }) {
-                tabs.selectedTabViewItemIndex = index
-            }
-            let w = NSWindow(contentViewController: tabs)
-            w.styleMask = [.titled, .closable, .miniaturizable]  // keep .miniaturizable so the button dims, not vanishes
-            w.title = tabs.tabViewItems[tabs.selectedTabViewItemIndex].label
-            w.isReleasedWhenClosed = false
-            w.standardWindowButton(.miniaturizeButton)?.isEnabled = false
-            w.standardWindowButton(.zoomButton)?.isEnabled = false
-            w.center()
-            w.setFrameAutosaveName("SettingsWindow")
-            w.identifier = AccessoryWindows.sharedUndo
+            let w = Self.make(controller)
             window = w
             // Release the window on close: a kept-alive one keeps General's 2 s permission timer running.
-            // Frame autosave and `settingsTab` restore the size and the pane on the next open.
+            // Frame autosave and `settingsTab` restore the place and the page on the next open.
             Task { @MainActor [weak self] in
                 for await _ in NotificationCenter.default.notifications(named: NSWindow.willCloseNotification, object: w) { break }
                 self?.window = nil
             }
         }
-        if let tab, let tabs = window?.contentViewController as? NSTabViewController,
-           let index = tabs.tabViewItems.firstIndex(where: { $0.label == tab }) {
-            tabs.selectedTabViewItemIndex = index
-        }
         if let window { AccessoryWindows.shared.show(window) }
     }
 
-    private func add(_ tabs: NSTabViewController, _ label: String, _ symbol: String, _ pane: some View, height: CGFloat) {
-        let host = NSHostingController(rootView: pane.frame(width: SettingsLayoutMetrics.windowWidth, height: height))
-        host.sizingOptions = .preferredContentSize  // the window follows the selected pane
-        host.title = label
-        let item = NSTabViewItem(viewController: host)
-        item.label = label
-        item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: label)
-        tabs.addTabViewItem(item)
-    }
-}
-
-/// Title follows the selected pane (SET-2); the pane is remembered for the next open (SET-3).
-final class SettingsTabs: NSTabViewController {
-    static let lastTabKey = "settingsTab"
-
-    override func tabView(_ tabView: NSTabView, didSelect tabViewItem: NSTabViewItem?) {
-        super.tabView(tabView, didSelect: tabViewItem)
-        guard let label = tabViewItem?.label else { return }
-        view.window?.title = label
-        UserDefaults.standard.set(label, forKey: Self.lastTabKey)
+    static func make(_ controller: AppController) -> NSWindow {
+        let w = PDSettingsWindow.make(SettingsRoot(controller: controller), autosave: "SettingsWindow")
+        w.identifier = AccessoryWindows.sharedUndo
+        return w
     }
 }

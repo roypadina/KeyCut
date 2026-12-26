@@ -376,7 +376,7 @@ struct KeyFilterBar: View {
         TextField("Key", text: Binding(get: { plainKey ? KeyNames.label(for: filter.keyCode!) : "" }, set: { text in
             // typing is caught below by key code; this is for paste and dictation (US key names)
             filter.keyCode = text.last.flatMap { KeyNames.code(forQuery: String($0)) } ?? (text.isEmpty ? nil : filter.keyCode)
-        }))
+        }), prompt: Theme.look.example("Key"))
         .focused($keyFocused)
         .multilineTextAlignment(.center)
         .frame(width: 44)

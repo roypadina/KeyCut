@@ -1,13 +1,13 @@
 {
-  "originHash" : "07b76c529a0538d4329f5e3482e0e27e34126ff0dbd85ca54618e7b151b8b1fc",
+  "originHash" : "4b15e4fa4af86d3c6f3c7229cd4ac69d0fb05a06e72a8d022285642d969294b8",
   "pins" : [
     {
       "identity" : "padinadesignsystem",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/roypadina/PadinaDesignSystem",
       "state" : {
-        "revision" : "60b99148a642a51ac4f61705fc94ed79c148c07e",
-        "version" : "0.1.1"
+        "revision" : "c976152edfb2c7cb8cbe44ae4a53858f84cbd69e",
+        "version" : "0.1.9"
       }
     },
     {

@@ -45,7 +45,7 @@ struct WelcomeView: View {
             HStack(alignment: .top, spacing: 12) {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 56, height: 56).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Welcome to KeyCut").font(.title2.bold())
+                    Text("Welcome to KeyCut").font(PDType.sentence)
                     Text("Your own cheat sheet of the shortcuts worth remembering.")
                         .foregroundStyle(Theme.look.secondaryInk).fixedSize(horizontal: false, vertical: true)
                 }
@@ -65,8 +65,8 @@ struct WelcomeView: View {
             // Optional: the full window, ready to search.
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Shortcuts window (optional)").font(.callout).fixedSize()
-                    Text(windowHint ?? "Opens it from any app, ready to search.").font(.callout).foregroundStyle(Theme.look.secondaryInk)
+                    Text("Shortcuts window (optional)").font(PDType.meta).fixedSize()
+                    Text(windowHint ?? "Opens it from any app, ready to search.").font(PDType.meta).foregroundStyle(Theme.look.secondaryInk)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 8)
@@ -100,6 +100,7 @@ struct WelcomeView: View {
         }
         .padding(24)
         .frame(width: 460)
+        .fixedSize(horizontal: false, vertical: true)
         .foregroundStyle(Theme.look.ink)
         .background(Theme.look.window)
         .keycutLook()
@@ -114,9 +115,9 @@ struct WelcomeView: View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(systemName: "\(n).circle.fill").font(.title3).foregroundStyle(.tint).accessibilityLabel("Step \(n)")
             VStack(alignment: .leading, spacing: 2) {
-                if let title { Text(title).font(.headline) }
+                if let title { Text(title).font(PDType.heading) }
                 if let detail {
-                    Text(detail).font(.callout).foregroundStyle(Theme.look.secondaryInk).fixedSize(horizontal: false, vertical: true)
+                    Text(detail).font(PDType.meta).foregroundStyle(Theme.look.secondaryInk).fixedSize(horizontal: false, vertical: true)
                 }
             }
             if title != nil { Spacer(minLength: 8) }
@@ -128,43 +129,54 @@ struct WelcomeView: View {
 
 /// Settings > General and the welcome window (MBX-17): user action only, status re-read on activation.
 struct LaunchAtLoginToggle: View {
+    var row = false  // a Settings line: a switch at the right
     @State private var status = SMAppService.mainApp.status
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Toggle("Open at Login", isOn: Binding(
-                get: { status == .enabled },
-                set: { on in
-                    try? on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister()
-                    status = SMAppService.mainApp.status
-                }))
-            .help("Open KeyCut when you log in")
-            if status == .requiresApproval {
-                Button("Allow in Login Items…") { SMAppService.openSystemSettingsLoginItems() }.help("Open Login Items in System Settings")
-            } else if status == .notFound {
-                Text("Move KeyCut to Applications to open it at login.").font(.callout).foregroundStyle(Theme.look.secondaryInk)
+        Group {
+            if row {
+                PDToggle("Open at Login", caption: status == .notFound ? Self.notFound : "", isOn: isOn)
+                    .help("Open KeyCut when you log in")
+                if status == .requiresApproval { PDBlock { approve.pdButton(small: true, tip: "Open Login Items in System Settings") } }
+            } else {
+                VStack(alignment: .leading, spacing: 4) {
+                    Toggle("Open at Login", isOn: isOn).help("Open KeyCut when you log in")
+                    if status == .requiresApproval {
+                        approve.pdButton(small: true, tip: "Open Login Items in System Settings")
+                    } else if status == .notFound {
+                        Text(Self.notFound).font(PDType.meta).foregroundStyle(Theme.look.secondaryInk)
+                    }
+                }
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             status = SMAppService.mainApp.status  // the user may change it in System Settings
         }
     }
+
+    private static let notFound = "Move KeyCut to Applications to open it at login."
+
+    private var isOn: Binding<Bool> {
+        Binding(
+            get: { status == .enabled },
+            set: { on in
+                try? on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister()
+                status = SMAppService.mainApp.status
+            })
+    }
+
+    private var approve: some View {
+        Button("Allow in Login Items…") { SMAppService.openSystemSettingsLoginItems() }
+    }
 }
 
-/// Quiet Ko-fi box (house style H1): the app's own next step stays the primary button, so this one is `.bordered`.
+/// Quiet Ko-fi box (house style H1): the app's own next step stays the primary button, so this one is quiet.
 struct SupportBox: View {
     var body: some View {
-        GroupBox {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Free and open source").font(.headline)
-                    Text("If KeyCut saves you time, a coffee on Ko-fi keeps the next one coming.")
-                        .font(.callout).foregroundStyle(Theme.look.secondaryInk).fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer()
-                Link("Support on Ko-fi ☕", destination: KeyCutLinks.koFi).buttonStyle(.bordered).help("Open KeyCut's Ko-fi page in your browser")
+        PDGroup {
+            PDLine("Free and open source", caption: "If KeyCut saves you time, a coffee on Ko-fi keeps the next one coming.", strong: true) {
+                Link("Support on Ko-fi ☕", destination: KeyCutLinks.koFi).pdButton(tip: "Open KeyCut's Ko-fi page in your browser")
             }
-            .padding(4)
         }
     }
 }

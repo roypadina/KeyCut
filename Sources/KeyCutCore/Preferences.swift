@@ -40,7 +40,3 @@ public struct KeyCutPreferences: Codable, Equatable, Sendable {
         defaults.set(try? JSONEncoder().encode(self), forKey: "KeyCutPreferences")
     }
 }
-
-public enum SettingsLayoutMetrics {
-    public static let windowWidth: Double = 560
-}

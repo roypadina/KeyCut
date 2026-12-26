@@ -135,6 +135,14 @@ final class WindowSizingTests: XCTestCase {
         assertFits(WelcomeWindow.make(Fixture.controller(), onDone: {}), min: NSSize(width: 460, height: 400), "Welcome")
     }
 
+    func test_settings() {
+        // The package's window keeps its own size whatever the page asks for, so only the size is checked.
+        let w = SettingsWindow.make(Fixture.controller())
+        settle(w)
+        XCTAssertEqual(w.contentLayoutRect.width, 780)
+        XCTAssertGreaterThanOrEqual(w.contentRect(forFrameRect: w.frame).height, 480)
+    }
+
     func test_about() {
         assertFits(AboutWindow.make(), min: NSSize(width: 380, height: 300), "About")
     }

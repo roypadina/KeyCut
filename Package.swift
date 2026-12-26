@@ -24,7 +24,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.10.0"),
-        .package(url: "https://github.com/roypadina/PadinaDesignSystem", exact: "0.1.1")
+        .package(url: "https://github.com/roypadina/PadinaDesignSystem", exact: "0.1.9")
     ],
     targets: [
         .target(
@@ -34,7 +34,9 @@ let package = Package(
             name: "KeyCutApp",
             dependencies: ["KeyCutCore", "PadinaDesignSystem", .product(name: "Sparkle", package: "Sparkle")],
             // Sparkle.framework is embedded in Contents/Frameworks (Scripts/package_app.sh).
-            linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
+            // Marked as built with the macOS 27 SDK, so macOS draws its current switches, buttons and menus. Runs on 14 as before.
+            linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks",
+                                           "-Xlinker", "-platform_version", "-Xlinker", "macos", "-Xlinker", "14.0", "-Xlinker", "27.0"])]
         ),
         .executableTarget(
             name: "KeyCutCLI",

@@ -22,7 +22,7 @@ struct ShortcutRecorder: View {
                 recording ? stop() : start()
             } label: {
                 Text(label)
-                    .foregroundStyle(recording || combo == nil ? .secondary : .primary)
+                    .foregroundStyle(recording || combo == nil ? Theme.look.secondaryInk : Theme.look.ink)
                     .frame(minWidth: 120)
             }
             .buttonStyle(.bordered)

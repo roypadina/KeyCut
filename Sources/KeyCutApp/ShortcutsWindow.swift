@@ -307,10 +307,14 @@ struct ShortcutsView: View {
                 Button("KeyCut Guide", systemImage: "questionmark.circle") { GuideWindow.showTour() }
                     .help("KeyCut Guide")
                 if isKeptPage {
-                    Picker("Sort By", selection: Binding(get: { sort }, set: { sort = $0; reversed = false })) {
-                        ForEach(Sort.allCases, id: \.rawValue) { Text($0.rawValue).tag($0.rawValue) }
+                    Menu("Sort By", systemImage: "chevron.up.chevron.down") {
+                        Picker("Sort By", selection: Binding(get: { sort }, set: { sort = $0; reversed = false })) {
+                            ForEach(Sort.allCases, id: \.rawValue) { Text($0.rawValue).tag($0.rawValue) }
+                        }
+                        .pickerStyle(.inline)
+                        .labelsHidden()
                     }
-                    .pickerStyle(.menu)
+                    .menuIndicator(.hidden)
                     .help("Sort by name (grouped by app), recently added or most used")
                 }
             }

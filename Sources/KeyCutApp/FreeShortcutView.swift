@@ -134,7 +134,7 @@ struct FreeShortcutView: View {
                 .help("Choose where the keys must be free: every app or one app")
                 Spacer(minLength: 0)
                 Text("What's it for?")
-                TextField("What's it for?", text: $word, prompt: Text("clipboard"))
+                TextField("What's it for?", text: $word, prompt: Theme.look.example("clipboard"))
                     .labelsHidden()
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 200)
@@ -408,7 +408,7 @@ struct ShortcutEditorView: View {
                         if let hint { Text(hint).font(.callout).foregroundStyle(Theme.look.secondaryInk).fixedSize(horizontal: false, vertical: true) }
                     }
                 }
-                TextField("What it does:", text: $note, prompt: Text("Copy the login code"))
+                TextField("What it does:", text: $note, prompt: Theme.look.example("Copy the login code"))
                     .focused($noteFocused)
                     .frame(width: 280)
                 Picker("Works in:", selection: Binding(get: { scope }, set: { pick($0) })) {

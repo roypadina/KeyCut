@@ -272,20 +272,22 @@ final class ScreenshotRenderTests: XCTestCase {
         let noAccess = Fixture.controller()
         noAccess.isWatching = false
         noAccess.inputMonitoringGranted = false
-        let width = SettingsLayoutMetrics.windowWidth
         c.registry.ignored += [IgnoredCombo(combo: KeyCombo(keyCode: 32, modifiers: .hyper), app: Fixture.safari),
                                IgnoredCombo(combo: KeyCombo(keyCode: 2, modifiers: [.control, .option, .command]))]
-        for dark in [false, true] {
-            let suffix = dark ? "-dark.png" : ".png"
-            try render(GeneralSettingsView(controller: c).frame(width: width, height: 600), name: "settings-general" + suffix, dir: dir, dark: dark)
-            try render(IgnoredSettingsView(controller: c).frame(width: width, height: 480), name: "settings-ignored" + suffix, dir: dir, dark: dark)
-            try render(SourcesSettingsView(controller: c).frame(width: width, height: 520), name: "settings-sources" + suffix, dir: dir, dark: dark)
-            let presets = Fixture.controller(kept: Fixture.kept)
-            presets.duplicatePreset(Preset.defaultID, name: "Coding")
-            presets.setShown(category: BuiltinCatalog.edit, true)
-            presets.setShown(category: "terminal", true)
-            presets.editPreset("Apps") { $0.apps = [BuiltinCatalog.terminalID, BuiltinCatalog.xcodeID] }
-            try render(PresetsSettingsView(controller: presets).frame(width: width, height: 600), name: "settings-presets" + suffix, dir: dir, dark: dark)
+        let presets = Fixture.controller(kept: Fixture.kept)
+        presets.duplicatePreset(Preset.defaultID, name: "Coding")
+        presets.setShown(category: BuiltinCatalog.edit, true)
+        presets.setShown(category: "terminal", true)
+        presets.editPreset("Apps") { $0.apps = [BuiltinCatalog.terminalID, BuiltinCatalog.xcodeID] }
+        // The whole Settings window on each page. The page is set for this process only.
+        defer { UserDefaults.standard.removeVolatileDomain(forName: UserDefaults.argumentDomain) }
+        for (page, controller) in [("General", c), ("Ignored", c), ("Sources", c), ("Presets", presets)] {
+            UserDefaults.standard.setVolatileDomain([SettingsWindow.lastPageKey: page, "AppleShowScrollBars": "WhenScrolling"], forName: UserDefaults.argumentDomain)
+            try renderWindow({
+                let w = SettingsWindow.make(controller)
+                w.setContentSize(NSSize(width: 780, height: 660))  // not a height kept from an earlier run
+                return w
+            }, name: "settings-\(page.lowercased()).png", dir: dir)
         }
         try renderWindow({ WelcomeWindow.make(noAccess, onDone: {}) }, name: "welcome.png", dir: dir)
         try renderWindow({ AboutWindow.make() }, name: "about.png", dir: dir)

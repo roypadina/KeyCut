@@ -30,15 +30,15 @@ struct AboutView: View {
                 .frame(width: 96, height: 96)
 
             VStack(spacing: 2) {
-                Text("KeyCut").font(.title.bold())
+                Text("KeyCut").font(PDType.sentence)
                 Text("Version \(info["CFBundleShortVersionString"] as? String ?? "") (\(info["CFBundleVersion"] as? String ?? ""))")
                     .font(.callout)
                     .foregroundStyle(Theme.look.secondaryInk)
-                Button("Check for Updates…") { Updates.check() }.padding(.top, 4).help("Check for a newer version of KeyCut")
+                Button("Check for Updates…") { Updates.check() }.pdButton(tip: "Check for a newer version of KeyCut").padding(.top, 4)
             }
 
             VStack(spacing: 8) {
-                Text("Made by Roy Padina").font(.headline)
+                Text("Made by Roy Padina").font(PDType.title)
                 Text("I'm a software engineer from Israel who builds small, focused Mac tools to fix the little annoyances in my own day — then shares them free and open source.")
                 Text("If this app saves you time, a coffee on Ko-fi keeps the next one coming. ☕")
             }
@@ -49,26 +49,22 @@ struct AboutView: View {
                 Link(destination: URL(string: "https://ko-fi.com/roypadina")!) {
                     Text("Support on Ko-fi ☕").frame(minWidth: 140)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .help("Open KeyCut's Ko-fi page in your browser")
+                .pdButton(.filled, tip: "Open KeyCut's Ko-fi page in your browser")
 
                 Link(destination: URL(string: "https://github.com/roypadina/KeyCut")!) {
                     Text("GitHub").frame(minWidth: 70)
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
-                .help("Open KeyCut's GitHub page in your browser")
+                .pdButton(tip: "Open KeyCut's GitHub page in your browser")
             }
 
             Link("Report an issue", destination: URL(string: "https://github.com/roypadina/KeyCut/issues")!)
-                .font(.callout)
-            .help("Report a problem on GitHub")
+                .font(.callout).foregroundStyle(Theme.look.accent)
+                .help("Report a problem on GitHub")
 
             Divider()
 
             VStack(spacing: 8) {
-                Text("Have an idea, or want to help build it?").font(.headline)
+                Text("Have an idea, or want to help build it?").font(PDType.title)
                 Text("Feature requests and pull requests are welcome. Ko-fi supporters go to the front of the queue.")
                     .font(.callout)
                     .foregroundStyle(Theme.look.secondaryInk)
@@ -79,14 +75,12 @@ struct AboutView: View {
                     Link(destination: URL(string: "https://github.com/roypadina/KeyCut/issues/new?template=feature_request.yml")!) {
                         Text("Request a feature").frame(minWidth: 120)
                     }
-                    .buttonStyle(.bordered)
-                    .help("Suggest a feature on GitHub")
+                    .pdButton(tip: "Suggest a feature on GitHub")
 
                     Link(destination: URL(string: "https://github.com/roypadina/KeyCut/blob/main/CONTRIBUTING.md")!) {
                         Text("Contribute").frame(minWidth: 90)
                     }
-                    .buttonStyle(.bordered)
-                    .help("Read how to contribute, on GitHub")
+                    .pdButton(tip: "Read how to contribute, on GitHub")
                 }
             }
 
