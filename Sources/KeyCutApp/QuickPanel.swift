@@ -327,7 +327,9 @@ struct PanelView: View {
 
     private func undoStrip(_ text: String) -> some View {
         HStack(spacing: 8) {
-            PDDone(text)
+            // Not PDDone: it wraps, and a long note would spill out of this one-line strip.
+            Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(theme.secondaryInk).accessibilityHidden(true)
+            Text(verbatim: text).font(PDType.meta).foregroundStyle(theme.ink).lineLimit(1).truncationMode(.middle).pdTip(text)
             Spacer(minLength: 8)
             Button("Undo") {
                 if controller.undoManager.canUndo { controller.undoManager.undo() }

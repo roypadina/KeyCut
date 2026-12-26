@@ -255,6 +255,9 @@ final class ScreenshotRenderTests: XCTestCase {
         try renderPanel(Fixture.controller(kept: three, pending: Array(roysState.dropFirst())), name: "panel-undo.png", dir: dir) {
             $0.undoText = "Dismissed ⇧⌘L in Terminal"
         }
+        try renderPanel(Fixture.controller(kept: three, pending: Array(roysState.dropFirst())), name: "panel-undo-long.png", dir: dir) {
+            $0.undoText = "Deleted “Paste the plain text of the last copied item into the front window without any of its formatting or links, then move the pointer back where it was, keep the clipboard history unchanged and say aloud what was pasted so that nothing is lost on the way”"
+        }
         // Sort Quick List: Most Used mixes your rows and shown built-in ones across apps; Manual by App, your app order
         try renderPanel(Fixture.sorted(), currentApp: "com.apple.Safari", name: "panel-sort-most-used.png", dir: dir)
         let byApp = Fixture.sorted()
