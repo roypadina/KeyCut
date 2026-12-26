@@ -8,6 +8,8 @@ import PadinaDesignSystem
 @MainActor
 enum GuideApp {
     static let name = "KeyCut"
+    /// The shared look with the app's accent: the guide window's colours.
+    static let theme = Theme.look
     static let releaseNotes = KeyCutLinks.repo.appendingPathComponent("releases")
     static var version: String { SupportPrompt.appVersion }
     /// Other windows the guide waits for: Welcome, the support card, a shortcut being recorded.
