@@ -1,5 +1,6 @@
 import AppKit
 import KeyCutCore
+import PadinaDesignSystem
 import SwiftUI
 
 /// The three list parts shared by the quick panel and the Shortcuts window, so the two can't drift.
@@ -16,15 +17,14 @@ struct AppSectionHeader: View {
     var body: some View {
         HStack(spacing: 8) {
             if let category { AppIconView(IconSubject(category: category), size: 20) } else { AppIconView(scope: scope, size: 20) }
-            Text(title).font(.headline).foregroundStyle(.primary).lineLimit(1)  // List headers default to grey
-            if let caption { Text(caption).font(.callout).foregroundStyle(.secondary) }
+            Text(title).font(PDType.heading).foregroundStyle(Theme.look.ink).lineLimit(1)  // List headers default to grey
+            if let caption { Text(caption).font(PDType.meta).foregroundStyle(Theme.look.secondaryInk) }
             Spacer(minLength: 8)
-            Text("\(count)").font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+            Text("\(count)").font(PDType.meta.monospacedDigit()).foregroundStyle(Theme.look.secondaryInk)
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 20)  // the icon and name line up with the rows on the card below
         .padding(.top, 6)  // air above each group
         .frame(height: 34)
-        .overlay(alignment: .bottom) { Divider().padding(.leading, 40) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([title, caption?.lowercased(), "\(count) shortcut\(count == 1 ? "" : "s")"]
             .compactMap { $0 }.joined(separator: ", "))
@@ -72,19 +72,20 @@ struct ShortcutRow: View {
         HStack(spacing: 8) {
             if showsApp || showsAppName { AppIconView(scope: kept.listScope, size: 16).help(kept.listScope.title) }
             Text(kept.note.isEmpty ? "Untitled" : kept.note)
-                .foregroundStyle(kept.note.isEmpty ? .secondary : .primary)
+                .font(PDType.font(13))
+                .foregroundStyle(kept.note.isEmpty ? Theme.look.secondaryInk : Theme.look.ink)
                 .lineLimit(1)
                 .truncationMode(.tail)
-            if showsAppName { Text(kept.listScope.title).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+            if showsAppName { Text(kept.listScope.title).font(PDType.small).foregroundStyle(Theme.look.secondaryInk).lineLimit(1) }
             Spacer(minLength: 8)
             // the icons sit left of the usage columns, so Used, Last used and Keys line up under the window's header
             if kept.showsName {
-                Image(systemName: "text.bubble").foregroundStyle(.secondary)
+                Image(systemName: "text.bubble").foregroundStyle(Theme.look.secondaryInk)
                     .help("Shows its name when you press it")
                     .accessibilityHidden(true)  // in the row's label
             }
             DuplicateBadge(conflicts: conflicts, combo: kept.combo, scope: kept.scope, kept: kept)
-            if let detail { Text(detail).font(.callout).foregroundStyle(.secondary).lineLimit(1) }
+            if let detail { Text(detail).font(PDType.meta).foregroundStyle(Theme.look.secondaryInk).lineLimit(1) }
             UsageColumns(count: kept.useCount, lastUsed: kept.lastUsed, layout: usage, hidesZero: hidesZero)
             KeyCap(combo: kept.combo).keycapColumn()
         }
@@ -109,14 +110,14 @@ struct UsageColumns: View {
     var body: some View {
         if layout != .none {
             Text(count.map { $0 == 0 ? (hidesZero ? "" : "—") : "\($0)×" } ?? "")
-                .font(.callout.monospacedDigit())
-                .foregroundStyle(.secondary)
+                .font(PDType.meta.monospacedDigit())
+                .foregroundStyle(Theme.look.secondaryInk)
                 .frame(width: ShortcutRow.usedWidth, alignment: .trailing)
                 .help(count.map { Self.help($0, lastUsed) } ?? "")
         }
         if layout == .full {
             Text(count == nil ? "" : lastUsed.map { $0.formatted(.relative(presentation: .named)) } ?? "Never")
-                .font(.callout).foregroundStyle(.secondary).lineLimit(1)
+                .font(PDType.meta).foregroundStyle(Theme.look.secondaryInk).lineLimit(1)
                 .frame(width: ShortcutRow.lastUsedWidth, alignment: .trailing)
                 .help(count == nil ? "" : lastUsed.map { "Last used " + $0.formatted(date: .abbreviated, time: .shortened) } ?? "Not used yet")
         }
@@ -148,7 +149,7 @@ struct NewShortcutRow: View {
             line(compact: false)
             line(compact: true)
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 10)  // three titled buttons beside "in <App> · 3×" still fit the quick list
         .frame(minHeight: 32)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
@@ -159,44 +160,44 @@ struct NewShortcutRow: View {
     }
 
     private func line(compact: Bool) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: PDSpace.gap) {
             HStack(spacing: 8) {
                 AppIconView(pending.attribution.icon, size: 20)  // text starts at 40, like the list's descriptions
-                Text(pending.attribution.text).lineLimit(1).truncationMode(.tail)
+                Text(pending.attribution.text).font(PDType.font(13)).foregroundStyle(Theme.look.ink).lineLimit(1).truncationMode(.tail)
                 if pending.count > 1 {
-                    Text("· \(pending.count)×").font(.callout.monospacedDigit()).foregroundStyle(.secondary).fixedSize()
+                    Text("· \(pending.count)×").font(PDType.meta.monospacedDigit()).foregroundStyle(Theme.look.secondaryInk).fixedSize()
                 }
             }
             .help("Pressed \(pending.count) time\(pending.count == 1 ? "" : "s"), last \(pending.lastSeen.formatted(.relative(presentation: .named)))")
             .layoutPriority(1)  // the attribution is the essential fact: it truncates last
-            Spacer(minLength: 8)
+            Spacer(minLength: 4)
             if wide && !compact {
                 Text(pending.lastSeen.formatted(.relative(presentation: .named))).lineLimit(1).fixedSize()
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(PDType.meta).foregroundStyle(Theme.look.secondaryInk)
             }
             if showsButtons {
-                // One click each, no menu: Remember… is the row's one bordered (primary) action; the other two are
+                // One click each, no menu: Remember… is the row's one tinted (primary) action; the other two are
                 // quiet. Both ignores show the Undo strip in the quick list (Edit > Undo in the window).
-                Button("Remember…", systemImage: "plus.circle", action: remember)
-                    .labelStyle(compact ? AnyLabelStyle(.iconOnly) : AnyLabelStyle(.titleOnly))
-                    .fixedSize()
-                    .help("Remember \(pending.combo.display): describe it and keep it in your list")
+                rowButton("Remember…", "plus.circle", compact: compact, action: remember)
+                    .pdButton(.tinted, small: true, tip: "Remember \(pending.combo.display): describe it and keep it in your list")
                     .accessibilityLabel("Remember \(pending.combo.spoken)…")
-                Button("Dismiss", systemImage: "xmark") { ignore(false) }
-                    .labelStyle(compact ? AnyLabelStyle(.iconOnly) : AnyLabelStyle(.titleOnly))
-                    .buttonStyle(.borderless)
-                    .fixedSize()
-                    .help("Dismiss: ask again the next time you press \(pending.combo.display)")
+                rowButton("Dismiss", "xmark", compact: compact) { ignore(false) }
+                    .pdButton(small: true, tip: "Dismiss: ask again the next time you press \(pending.combo.display)")
                     .accessibilityLabel("Dismiss \(pending.combo.spoken)")
-                Button("Ignore Forever", systemImage: "nosign") { ignore(true) }
-                    .labelStyle(compact ? AnyLabelStyle(.iconOnly) : AnyLabelStyle(.titleOnly))
-                    .buttonStyle(.borderless)
-                    .fixedSize()
-                    .help(foreverHelp)
+                rowButton("Ignore Forever", "nosign", compact: compact) { ignore(true) }
+                    .pdButton(small: true, tip: foreverHelp)
                     .accessibilityLabel(foreverHelp)
             }
             KeyCap(combo: pending.combo).keycapColumn()  // the same trailing column as your shortcuts
         }
+    }
+
+    /// The title, or only the icon where the row is narrow (the tooltip and VoiceOver say the rest).
+    private func rowButton(_ title: String, _ symbol: String, compact: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            if compact { Image(systemName: symbol) } else { Text(title) }  // decorative: the button has its tooltip and label
+        }
+        .fixedSize()
     }
 
     /// "Never ask about ⇧⌘A in Ghostex again" (everywhere when the press had no app).
@@ -245,19 +246,20 @@ struct BuiltinRow: View {
                 AppIconView(row.owner.map { .app($0.bundleID) } ?? subject, size: 16)
             }
             Text(row.title)
-                .foregroundStyle(hidden ? .secondary : .primary)
+                .font(PDType.font(13))
+                .foregroundStyle(hidden ? Theme.look.secondaryInk : Theme.look.ink)
                 .lineLimit(1)
                 .truncationMode(.tail)
-            if showsAppName { Text(appName).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+            if showsAppName { Text(appName).font(PDType.small).foregroundStyle(Theme.look.secondaryInk).lineLimit(1) }
             Spacer(minLength: 8)
-            Text(detail).font(.callout).foregroundStyle(.secondary).lineLimit(1)
+            Text(detail).font(PDType.meta).foregroundStyle(Theme.look.secondaryInk).lineLimit(1)
                 .help(detailHelp)
             if let toggle {
                 // the eye shows the state: open = in your list, slashed = not
                 Button(hidden ? "Show" : "Hide", systemImage: hidden ? "eye.slash" : "eye", action: toggle)
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.look.secondaryInk)
                     .help(hidden ? "Not in your list: click to put it there" : "In your list: click to take it out")
                     .accessibilityLabel("\(hidden ? "Show" : "Hide") \(row.title)")
             }
@@ -343,11 +345,11 @@ struct KeyFilterBar: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) { pickers }
             HStack(spacing: 6) {
-                Text(summary).font(.callout).foregroundStyle(.secondary).lineLimit(1)
+                Text(summary).font(PDType.meta).foregroundStyle(Theme.look.secondaryInk).lineLimit(1)
                 Spacer(minLength: 8)
                 Button("Clear") { filter = KeyFilter() }
+                    .pdButton(small: true, tip: "Clear the key filter (Esc)")
                     .disabled(!filter.isActive)
-                    .help("Clear the key filter (Esc)")
             }
         }
         .controlSize(.small)
@@ -434,30 +436,16 @@ struct KeyFilterBar: View {
     }
 }
 
-/// A toggle drawn as a small chip: accent fill with white text when on, a plain control when off.
+/// A toggle as one of the package's small buttons: tinted when on.
 struct ChipToggleStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         Button { configuration.isOn.toggle() } label: {
-            configuration.label
-                .padding(.horizontal, 7)
-                .frame(minWidth: 26, minHeight: 20)
-                .foregroundStyle(configuration.isOn ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-                .background(RoundedRectangle(cornerRadius: 5, style: .continuous)
-                    .fill(configuration.isOn ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(Color(nsColor: .controlColor))))
-                .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(.separator, lineWidth: configuration.isOn ? 0 : 1))
-                .contentShape(Rectangle())
+            configuration.label.labelStyle(IconOnlyLabelStyle()).frame(minWidth: 10)  // the toggle has the label and tooltip
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PDButtonStyle(configuration.isOn ? .tinted : .quiet, small: true))
         .accessibilityAddTraits(.isToggle)
         .accessibilityValue(configuration.isOn ? "on" : "off")
     }
-}
-
-/// Lets a row switch between title-only and icon-only buttons.
-struct AnyLabelStyle: LabelStyle {
-    private let make: (Configuration) -> AnyView
-    init(_ style: some LabelStyle) { make = { AnyView(style.makeBody(configuration: $0)) } }
-    func makeBody(configuration: Configuration) -> some View { make(configuration) }
 }
 
 // MARK: - Right-click menus in the non-activating panel

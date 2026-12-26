@@ -1,3 +1,4 @@
+import PadinaDesignSystem
 import SwiftUI
 
 /// Custom About window (the standard panel's fixed-height credits box clipped the text).
@@ -32,7 +33,7 @@ struct AboutView: View {
                 Text("KeyCut").font(.title.bold())
                 Text("Version \(info["CFBundleShortVersionString"] as? String ?? "") (\(info["CFBundleVersion"] as? String ?? ""))")
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.look.secondaryInk)
                 Button("Check for Updates…") { Updates.check() }.padding(.top, 4).help("Check for a newer version of KeyCut")
             }
 
@@ -70,7 +71,7 @@ struct AboutView: View {
                 Text("Have an idea, or want to help build it?").font(.headline)
                 Text("Feature requests and pull requests are welcome. Ko-fi supporters go to the front of the queue.")
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.look.secondaryInk)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
 
@@ -91,9 +92,12 @@ struct AboutView: View {
 
             Text("© Roy Padina · MIT")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.look.secondaryInk)
         }
         .padding(24)
         .frame(width: 380)
+        .foregroundStyle(Theme.look.ink)
+        .background(Theme.look.window)
+        .keycutLook()
     }
 }

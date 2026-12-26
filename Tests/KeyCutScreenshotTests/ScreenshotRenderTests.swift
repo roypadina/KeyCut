@@ -137,13 +137,13 @@ final class ScreenshotRenderTests: XCTestCase {
         let p = PendingShortcut(combo: KeyCombo(keyCode: 32, modifiers: .hyper), app: Fixture.safari, firstSeen: Date(), lastSeen: Date())
         for dark in [false, true] {
             let suffix = dark ? "-dark.png" : ".png"
-            try render(ShortcutEditorView(controller: c, combo: nil, scope: .global, showsTitle: true, onDone: {}),
+            try render(ShortcutEditorView(controller: c, combo: nil, scope: .global, onDone: {}),
                        name: "new-shortcut" + suffix, dir: dir, dark: dark)
             try render(ShortcutEditorView(controller: c, combo: k.combo, scope: k.scope, editing: k.id, note: k.note, showName: true,
-                                          showsTitle: true, onDone: {}),
+                                          onDone: {}),
                        name: "edit-shortcut" + suffix, dir: dir, dark: dark)
             try render(ShortcutEditorView(controller: c, combo: p.combo, scope: .app(Fixture.safari), note: "Open the command palette",
-                                          pendingID: p.id, showsTitle: true, onDone: {}),
+                                          pendingID: p.id, onDone: {}),
                        name: "remember-shortcut" + suffix, dir: dir, dark: dark)
         }
     }

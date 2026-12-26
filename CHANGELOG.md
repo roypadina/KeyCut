@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- A new look for the quick list, the Shortcuts window, Find a Free Shortcut, the shortcut sheet and the name popup: colours, cards, buttons and clash marks now come from the shared [PadinaDesignSystem](https://github.com/roypadina/PadinaDesignSystem). Everything works as before.
+
 ### Added
 - Correct a shortcut's app: right-click a row for **Belongs To**, **Not <app>** and **Ignore This Clash** (the editor has the last two too); Review and On This Mac have **Not <app>**. Each can be undone. `keycut shortcuts ignore-clash` and `keycut review not-owner` do the same.
 

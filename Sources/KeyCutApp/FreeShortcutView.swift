@@ -1,5 +1,6 @@
 import AppKit
 import KeyCutCore
+import PadinaDesignSystem
 import SwiftUI
 
 /// The "Find a Free Shortcut" utility window (New / Edit / Remember are sheets on the Shortcuts window or here).
@@ -70,20 +71,23 @@ struct FreeShortcutView: View {
         VStack(alignment: .leading, spacing: 14) {
             controls
             if noCommandOrControl {
-                Text("Add ⌘ or ⌃: without them a combo types a character.").foregroundStyle(.secondary)
+                Text("Add ⌘ or ⌃: without them a combo types a character.").foregroundStyle(Theme.look.secondaryInk)
             }
             keyboard(grid, memorable: Set(memorable.prefix(5).map(\.keyCode)))
             counts(grid)
-            Divider()
+            Rectangle().fill(Theme.look.stroke).frame(height: 1)
             memorableRow(memorable)
             detail(grid.joined().first { $0.id == selected })
         }
         .padding(20)
         .frame(width: Self.width)
+        .foregroundStyle(Theme.look.ink)
+        .background(Theme.look.window)
+        .keycutLook()
         .onAppear { controller.reloadSources() }
         .sheet(item: $sheet) { r in  // Use… and Edit… stay on this window (MOD-3)
             ShortcutEditorView(controller: controller, combo: r.combo, scope: r.scope, editing: r.editing, note: r.note,
-                               showName: r.showName, owner: r.owner, showsTitle: true, onDone: { sheet = nil })
+                               showName: r.showName, owner: r.owner, onDone: { sheet = nil })
         }
     }
 
@@ -197,7 +201,7 @@ struct FreeShortcutView: View {
             }
         }
         .font(.callout)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Theme.look.secondaryInk)
     }
 
     // MARK: memorable + detail
@@ -205,9 +209,9 @@ struct FreeShortcutView: View {
     @ViewBuilder private func memorableRow(_ memorable: [KeyCombo]) -> some View {
         HStack(spacing: 8) {
             if word.trimmingCharacters(in: .whitespaces).isEmpty {
-                Text("Type what it's for to see memorable free keys.").foregroundStyle(.secondary)
+                Text("Type what it's for to see memorable free keys.").foregroundStyle(Theme.look.secondaryInk)
             } else if memorable.isEmpty || noCommandOrControl {
-                Text("No letter of “\(word)” is free with these modifiers.").foregroundStyle(.secondary)
+                Text("No letter of “\(word)” is free with these modifiers.").foregroundStyle(Theme.look.secondaryInk)
             } else {
                 Text("Memorable and free:")
                 ForEach(memorable.prefix(5), id: \.self) { combo in
@@ -230,23 +234,23 @@ struct FreeShortcutView: View {
                     ForEach(key.owners, id: \.self) { owner in
                         HStack(spacing: 4) {
                             OwnerIcon(conflict: owner, size: 12)
-                            Text(owner.title).foregroundStyle(.secondary)
+                            Text(owner.title).foregroundStyle(Theme.look.secondaryInk)
                         }
                     }
                 }
                 Spacer()
                 if let mine = ownEntry(key) {
-                    Button("Edit…") { sheet = .edit(mine) }.help("Edit your shortcut on these keys")
+                    Button("Edit…") { sheet = .edit(mine) }.pdButton(tip: "Edit your shortcut on these keys")
                 }
                 Button("Use \(key.combo.display)…") { use(key.combo) }
-                    .disabled(!usable(key))
                     .keyboardShortcut(.defaultAction)
-                .help("Make a new shortcut on \(key.combo.display) (Return)")
+                    .pdButton(.filled, tip: "Make a new shortcut on \(key.combo.display) (Return)")
+                    .disabled(!usable(key))
             }
             .frame(minHeight: 44, alignment: .top)
         } else {
             Text("Select a key to see who uses it. Free keys can be kept as a new shortcut.")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.look.secondaryInk)
                 .frame(minHeight: 44, alignment: .topLeading)
         }
     }
@@ -284,7 +288,7 @@ private struct KeyCell: View {
         Button(action: action) {
             Text(key.combo.keyLabel)
                 .font(.system(.body, design: .rounded).weight(.semibold))
-                .foregroundStyle(key.status == .standard || dimmed ? .secondary : .primary)  // primary for contrast (CLR-5)
+                .foregroundStyle(key.status == .standard || dimmed ? Theme.look.secondaryInk : Theme.look.ink)  // ink for contrast (CLR-5)
                 .frame(width: 36, height: 36)
                 .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(fill))
                 .overlay(border)
@@ -297,21 +301,21 @@ private struct KeyCell: View {
     }
 
     private var fill: Color {
-        key.status == .taken ? Theme.bad.opacity(0.16) : Color(nsColor: .controlBackgroundColor)
+        key.status == .taken ? Theme.look.tone(.fix).pill : Theme.look.soft
     }
 
     @ViewBuilder private var border: some View {
         let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
         if selected {
-            shape.strokeBorder(Color.accentColor, lineWidth: 2.5)
+            shape.strokeBorder(Theme.look.accent, lineWidth: 2.5)
         } else if memorable {
-            shape.strokeBorder(Color.accentColor, lineWidth: 1.5)
+            shape.strokeBorder(Theme.look.accent, lineWidth: 1.5)
         } else {
             switch key.status {
             case .taken: shape.strokeBorder(Theme.bad.opacity(0.6))
             case .shadowed: shape.strokeBorder(Theme.warn.opacity(0.6))
-            case .standard: shape.strokeBorder(Color(nsColor: .separatorColor), style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
-            case .free: shape.strokeBorder(Color(nsColor: .separatorColor))
+            case .standard: shape.strokeBorder(Theme.look.stroke, style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
+            case .free: shape.strokeBorder(Theme.look.stroke)
             }
         }
     }
@@ -323,7 +327,7 @@ private struct KeyCell: View {
             if let owner = key.owners.first(where: { $0.level == .conflict }) { OwnerIcon(conflict: owner, size: 12) }
         case .shadowed: Image(systemName: "circle.lefthalf.filled").font(.system(size: 10)).foregroundStyle(Theme.warn)
             .accessibilityHidden(true)  // the cell's tooltip and label say it
-        case .standard: Image(systemName: "minus").font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary)
+        case .standard: Image(systemName: "minus").font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.look.secondaryInk)
             .accessibilityHidden(true)
         case .free: EmptyView()
         }
@@ -363,7 +367,7 @@ extension FreeShortcutFinder.Status {
         switch self {
         case .free: Theme.good
         case .shadowed: Theme.warn
-        case .standard: .secondary
+        case .standard: Theme.look.secondaryInk
         case .taken: Theme.bad
         }
     }
@@ -381,7 +385,6 @@ struct ShortcutEditorView: View {
     var pendingID: String?  // Remember mode: keeping this waiting press removes it from New
     @State var showName = false
     @State var owner: AppRef?  // Global only: the app that provides this hotkey ("Belongs to")
-    var showsTitle = false  // as a sheet: the title is a line at the top
     var onDone: () -> Void
     @State private var hint: String?
     @State private var pickedApps: [AppRef] = []
@@ -396,13 +399,13 @@ struct ShortcutEditorView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            if showsTitle { Text(Self.title(editing: editing, pendingID: pendingID)).font(.headline) }
+        PDSheet(Self.title(editing: editing, pendingID: pendingID), icon: "keyboard") {
+            VStack(alignment: .leading, spacing: 14) {
             Form {
                 LabeledContent("Shortcut:") {
                     VStack(alignment: .leading, spacing: 4) {
                         ShortcutRecorder(controller: controller, combo: $combo, hint: $hint, name: "Shortcut")
-                        if let hint { Text(hint).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+                        if let hint { Text(hint).font(.callout).foregroundStyle(Theme.look.secondaryInk).fixedSize(horizontal: false, vertical: true) }
                     }
                 }
                 TextField("What it does:", text: $note, prompt: Text("Copy the login code"))
@@ -464,24 +467,23 @@ struct ShortcutEditorView: View {
                 }
             }
             .formStyle(.columns)
-            HStack {
-                if let editing {
-                    Button("Delete", role: .destructive) {
-                        controller.deleteKept(editing)
-                        onDone()
-                    }
-                    .help("Delete this shortcut (Edit > Undo brings it back)")
+            if let editing {  // apart from Cancel and Save, at the left
+                Button("Delete", role: .destructive) {
+                    controller.deleteKept(editing)
+                    onDone()
                 }
-                Spacer()
-                Button("Cancel", action: onDone).keyboardShortcut(.cancelAction).help("Close without saving (Esc)")
-                Button(editing != nil ? "Save" : pendingID != nil ? "Remember" : "Keep Shortcut", action: save)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(combo == nil)
-                .help("Save it in your list (Return)")
+                .pdButton(tip: "Delete this shortcut (Edit > Undo brings it back)")
             }
+            }
+        } buttons: {
+            Button("Cancel", action: onDone).keyboardShortcut(.cancelAction).pdButton(tip: "Close without saving (Esc)")
+            Button(editing != nil ? "Save" : pendingID != nil ? "Remember" : "Keep Shortcut", action: save)
+                .keyboardShortcut(.defaultAction)
+                .pdButton(.filled, tip: "Save it in your list (Return)")
+                .disabled(combo == nil)
         }
-        .padding(20)
         .frame(width: Self.width)
+        .keycutLook()
         .onAppear {
             controller.reloadSources()
             if editing != nil || pendingID != nil { noteFocused = true }

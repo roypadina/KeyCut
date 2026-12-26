@@ -1,5 +1,6 @@
 import AppKit
 import KeyCutCore
+import PadinaDesignSystem
 import SwiftUI
 
 /// A page of the Shortcuts window's sidebar. Stored as a string (UI state only, WIN-8).
@@ -271,6 +272,9 @@ struct ShortcutsView: View {
                 .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 300)
         } detail: {
             content.frame(minWidth: 420)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .pageBackground()
+                .foregroundStyle(Theme.look.ink)
                 .safeAreaInset(edge: .top, spacing: 0) {
                     if model.keyFilter != nil {
                         VStack(spacing: 0) {
@@ -312,9 +316,10 @@ struct ShortcutsView: View {
             }
         }
         .searchable(text: $model.search, placement: .toolbar, prompt: "Search")
+        .keycutLook()
         .sheet(item: $model.sheet) { r in
             ShortcutEditorView(controller: controller, combo: r.combo, scope: r.scope, editing: r.editing, note: r.note,
-                               pendingID: r.pendingID, showName: r.showName, owner: r.owner, showsTitle: true, onDone: { model.sheet = nil })
+                               pendingID: r.pendingID, showName: r.showName, owner: r.owner, onDone: { model.sheet = nil })
         }
         .onChange(of: apps.map(\.app.bundleID)) { _, ids in
             // An app's last shortcut deleted: its page is gone, so is the selection.
@@ -406,12 +411,9 @@ struct ShortcutsView: View {
         } else if model.page == .stale {
             StalePage(controller: controller, model: model, usage: usage)
         } else if pageGroups(query: .all).isEmpty && !model.isSearching {
-            ContentUnavailableView {
-                Label("No shortcuts yet", systemImage: "keyboard")
-            } description: {
-                Text("Remember one from Review, or add one by hand. New here? The KeyCut Guide (?) shows how it works.")
-            } actions: {
-                Button("New Shortcut…") { model.sheet = EditorRequest() }.help("Add a shortcut by hand (⌘N)")
+            PDEmpty("No shortcuts yet", text: "Remember one from Review, or add one by hand. New here? The KeyCut Guide (?) shows how it works.",
+                    icon: "keyboard", role: .news) {
+                Button("New Shortcut…") { model.sheet = EditorRequest() }.pdButton(.filled, tip: "Add a shortcut by hand (⌘N)")
             }
         } else {
             keptPage
@@ -429,15 +431,13 @@ struct ShortcutsView: View {
     @ViewBuilder private var keptPage: some View {
         let groups = ordered(pageGroups(query: query)), keys = byKeys
         if groups.isEmpty && (keys.map { $0.builtin.isEmpty && $0.pending.isEmpty } ?? true) {
-            ContentUnavailableView {
-                Label(model.search.isEmpty ? "No Results on \(model.keyFilter?.display ?? "")"
-                      : "No Results for “\(model.search)”" + (model.keyFilter?.isActive == true ? " on \(model.keyFilter!.display)" : ""),
-                      systemImage: "magnifyingglass")
-            } description: {
-                Text("Search by description or keys, like hyper+c.")
-            } actions: {
-                if model.page != .all { Button("Search All Shortcuts") { model.page = .all }.help("Search every page") }
-                Button("Search Library") { model.page = .hidden }.help("Search every built-in shortcut in the Library")
+            PDEmpty(model.search.isEmpty ? "No Results on \(model.keyFilter?.display ?? "")"
+                    : "No Results for “\(model.search)”" + (model.keyFilter?.isActive == true ? " on \(model.keyFilter!.display)" : ""),
+                    text: "Search by description or keys, like hyper+c.", icon: "magnifyingglass", role: .quiet) {
+                HStack(spacing: PDSpace.gap) {
+                    if model.page != .all { Button("Search All Shortcuts") { model.page = .all }.pdButton(tip: "Search every page") }
+                    Button("Search Library") { model.page = .hidden }.pdButton(tip: "Search every built-in shortcut in the Library")
+                }
             }
         } else {
             List(selection: $model.selection) {
@@ -450,6 +450,7 @@ struct ShortcutsView: View {
                         switch r {
                         case let .kept(k):
                             ShortcutRow(kept: k, conflicts: controller.conflicts(for: k), usage: usage, indent: 0, showsApp: true)
+                                .listRow(selected: model.selection.contains(.kept(k.id)))
                                 .tag(RowID.kept(k.id))
                         case let .builtin(b): builtinRow(b, indent: 0, showsIcon: true)
                         }
@@ -458,6 +459,7 @@ struct ShortcutsView: View {
                     let items = groups.flatMap(\.items).sorted { reversed ? $0.created < $1.created : $0.created > $1.created }
                     ForEach(items) { k in
                         ShortcutRow(kept: k, conflicts: controller.conflicts(for: k), usage: usage, indent: 0, showsApp: true)
+                            .listRow(selected: model.selection.contains(.kept(k.id)))
                             .tag(RowID.kept(k.id))
                     }
                     ForEach(groups.flatMap(\.builtin)) { builtinRow($0, indent: 0, showsIcon: true) }
@@ -468,7 +470,7 @@ struct ShortcutsView: View {
                             ForEach(group.builtin) { builtinRow($0, indent: 28) }
                         } header: {
                             AppSectionHeader(scope: group.scope, count: group.count, category: group.category)
-                                .padding(.horizontal, -12)
+                                .padding(.horizontal, -20)
                         }
                     }
                 } else {
@@ -477,24 +479,26 @@ struct ShortcutsView: View {
                 }
                 if let keys {
                     if !keys.pending.isEmpty {
-                        Section("Review") {
+                        Section {
                             ForEach(keys.pending) { p in
                                 NewShortcutRow(pending: p, wide: true, remember: {
                                     model.sheet = .remember(p, note: p.ownerNote ?? "", scope: controller.defaultScope(for: p))
                                 }, ignore: { ShortcutsWindow.ignore([p], forever: $0, controller) })
+                                .listRow(selected: model.selection.contains(.pending(p.id)))
                                 .tag(RowID.pending(p.id))
                             }
-                        }
+                        } header: { PDHeading("Review") }
                     }
                     if !keys.builtin.isEmpty {
-                        Section("Built-in and On This Mac") {
+                        Section {
                             ForEach(keys.builtin) { b in
                                 BuiltinRow(row: b, pcKeys: controller.activePreset.pcKeys, hidden: true,
                                            offered: controller.knownState.offered.contains(b.combo), indent: 0, showsIcon: true,
                                            toggle: b.category == "found" ? nil : { controller.setShown(b, true) })
+                                    .listRow(selected: model.selection.contains(.builtin(b.id)))
                                     .tag(RowID.builtin(b.id))
                             }
-                        }
+                        } header: { PDHeading("Built-in and On This Mac") }
                     }
                 }
                 if model.page == .all, let limit = controller.activePreset.apps {
@@ -503,8 +507,8 @@ struct ShortcutsView: View {
                         let apps = Set(outside.compactMap(\.scope.bundleID)).count
                         HStack {
                             Text("\(outside.count) shortcut\(outside.count == 1 ? "" : "s") in \(apps) other app\(apps == 1 ? "" : "s") \(outside.count == 1 ? "is" : "are") not in this preset.")
-                                .foregroundStyle(.secondary)
-                            Button("Edit Preset…") { SettingsWindow.shared.show(tab: "Presets") }.help("Open Settings › Presets")
+                                .foregroundStyle(Theme.look.secondaryInk)
+                            Button("Edit Preset…") { SettingsWindow.shared.show(tab: "Presets") }.pdButton(small: true, tip: "Open Settings › Presets")
                         }
                         .selectionDisabled()
                     }
@@ -543,6 +547,7 @@ struct ShortcutsView: View {
         BuiltinRow(row: b, pcKeys: controller.activePreset.pcKeys, offered: controller.knownState.offered.contains(b.combo),
                    indent: indent, showsIcon: showsIcon, uses: controller.uses(of: b), usage: usage,
                    toggle: { controller.setShown(b, false) })
+            .listRow(selected: model.selection.contains(.builtin(b.id)))
             .tag(RowID.builtin(b.id))
     }
 
@@ -552,6 +557,7 @@ struct ShortcutsView: View {
 
     private func row(_ k: KeptShortcut) -> some View {
         ShortcutRow(kept: k, conflicts: controller.conflicts(for: k), usage: usage, indent: model.page == .all ? 28 : 0)
+            .listRow(selected: model.selection.contains(.kept(k.id)))
             .tag(RowID.kept(k.id))
     }
 
@@ -567,14 +573,14 @@ struct ShortcutsView: View {
     @ViewBuilder private var newPage: some View {
         let items = controller.registry.pending.sorted { $0.lastSeen > $1.lastSeen }.filter(query.matches)
         if controller.registry.pending.isEmpty {
-            ContentUnavailableView("Nothing to Review", systemImage: "tray",
-                                   description: Text("When you press a shortcut KeyCut doesn't know, it waits here."))
+            PDEmpty("Nothing to Review", text: "When you press a shortcut KeyCut doesn't know, it waits here.", icon: "tray", role: .ready)
         } else if items.isEmpty {
-            ContentUnavailableView.search(text: model.search)
+            PDEmpty("No Results for “\(model.search)”", text: "Check the spelling or try a new search.", icon: "magnifyingglass", role: .quiet)
         } else {
             List(selection: $model.selection) {
                 ForEach(items) { p in
                     NewShortcutRow(pending: p, wide: true, remember: { remember(p) }, ignore: { ignore([p], forever: $0) })
+                        .listRow(selected: model.selection.contains(.pending(p.id)))
                         .tag(RowID.pending(p.id))
                 }
             }
@@ -749,13 +755,13 @@ struct KeptListHeader: View {
             }
             Text("Keys").keycapColumn()
         }
-        .font(.caption)
-        .foregroundStyle(.secondary)
+        .font(PDType.small)
+        .foregroundStyle(Theme.look.secondaryInk)
         .padding(.leading, Self.rowInset + indent)
         .padding(.trailing, Self.rowInset + 12)
         .padding(.vertical, 4)
-        .background(.background)
-        .overlay(alignment: .bottom) { Divider() }
+        .background(Theme.look.window)
+        .overlay(alignment: .bottom) { Rectangle().fill(Theme.look.stroke).frame(height: 1) }
     }
 
     private func sortLabel(_ title: String, _ order: ShortcutsView.Sort, help: String) -> some View {
@@ -774,7 +780,7 @@ struct KeptListHeader: View {
             }
         }
         .buttonStyle(.plain)
-        .foregroundStyle(active ? .primary : .secondary)
+        .foregroundStyle(active ? Theme.look.ink : Theme.look.secondaryInk)
         .help(active ? "Sorted \(ascending ? "ascending" : "descending"); click to reverse" : help)
         .accessibilityLabel(title)
         .accessibilityValue(active ? "sorted \(ascending ? "ascending" : "descending")" : "")
@@ -799,22 +805,22 @@ struct IgnoredPage: View {
     var body: some View {
         let all = controller.registry.ignored, mine = sorted(all)
         List(selection: $model.selection) {
-            Section("Ignored by You") {
+            Section {
                 if mine.isEmpty {
                     Text(!model.isSearching ? "Nothing yet. Use Ignore Forever on a new shortcut." : "No match.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.look.secondaryInk)
                 }
                 ForEach(mine) { row($0) }
-            }
+            } header: { PDHeading("Ignored by You") }
             Section {
-                Button("Open Library…") { model.page = .hidden }.help("Open the Library: every built-in shortcut")
+                Button("Open Library…") { model.page = .hidden }.pdButton(tip: "Open the Library: every built-in shortcut")
                 if !controller.knownState.offered.isEmpty {
                     Button("Reset Built-in") { controller.resetOffered() }
-                        .help("Stop offering the built-in shortcuts you turned on")
+                        .pdButton(tip: "Stop offering the built-in shortcuts you turned on")
                 }
             } footer: {
                 Text("Standard and macOS shortcuts are built in and never offered.")
-                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(PDType.meta).foregroundStyle(Theme.look.secondaryInk).fixedSize(horizontal: false, vertical: true)
             }
         }
         .contextMenu(forSelectionType: RowID.self) { ids in
@@ -831,11 +837,12 @@ struct IgnoredPage: View {
             KeyCap(combo: entry.combo)
             Spacer(minLength: 8)
             AppIconView(scope: entry.app.map(Scope.app) ?? .global, size: 16)
-            Text(entry.app?.name ?? "Everywhere").foregroundStyle(.secondary)
+            Text(entry.app?.name ?? "Everywhere").foregroundStyle(Theme.look.secondaryInk)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(entry.combo.spoken), \(entry.app.map { "in \($0.name)" } ?? "everywhere")")
         .accessibilityAction(named: "Stop Ignoring") { stop([entry]) }
+        .listRow(selected: model.selection.contains(.ignored(entry.id)))
         .tag(RowID.ignored(entry.id))
     }
 
@@ -886,13 +893,12 @@ struct HiddenPage: View {
             let anyOpen = categories.contains { expanded.contains($0.id) }
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Text("Every shortcut KeyCut knows, by category. The eye chooses what's in your list: open means it's there.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.look.secondaryInk)
                 Spacer(minLength: 8)
                 Button(anyOpen ? "Collapse All" : "Expand All") {
                     expanded = anyOpen ? [] : Set(categories.map(\.id))
                 }
-                .controlSize(.small)
-                .help(anyOpen ? "Close every group" : "Open every group")
+                .pdButton(small: true, tip: anyOpen ? "Close every group" : "Open every group")
                 .accessibilityLabel(anyOpen ? "Collapse all groups" : "Expand all groups")
             }
             .selectionDisabled()
@@ -908,6 +914,7 @@ struct HiddenPage: View {
                                    offered: controller.knownState.offered.contains(b.combo), indent: 12,
                                    uses: controller.uses(of: b), usage: .count, hidesZero: true,
                                    toggle: { controller.setShown(b, !shown) })
+                            .listRow(selected: model.selection.contains(.builtin(b.id)))
                             .tag(RowID.builtin(b.id))
                     }
                 } header: {
@@ -924,9 +931,9 @@ struct HiddenPage: View {
                         .accessibilityLabel(expanded.contains(c.id) ? "Collapse \(c.name)" : "Expand \(c.name)")
                         .help(expanded.contains(c.id) ? "Collapse \(c.name)" : "Expand \(c.name)")
                         AppIconView(IconSubject(category: c.id), size: 20)
-                        Text(c.name).font(.headline).foregroundStyle(.primary)
+                        Text(c.name).font(PDType.heading).foregroundStyle(Theme.look.ink)
                         let n = all.filter(preset.isShown).count, anyOut = n < all.count
-                        Text("\(n) of \(all.count) in your list").font(.callout).foregroundStyle(.secondary)
+                        Text("\(n) of \(all.count) in your list").font(PDType.meta).foregroundStyle(Theme.look.secondaryInk)
                         Spacer()
                         Button(anyOut ? "Show All" : "Hide All") { controller.setShown(category: c.id, anyOut) }
                             .buttonStyle(.borderless)
@@ -1036,27 +1043,24 @@ struct FoundPage: View {
         let shown = sections(c, query: query, filter: model.foundFilter)
         let clashes = c.scanClashes
         if !c.hasScanned && all.isEmpty && c.menuProgress == nil {
-            ContentUnavailableView {
-                Label("Find Your Shortcuts", systemImage: "desktopcomputer")
-            } description: {
-                Text("KeyCut can list the shortcuts already set up on this Mac.")
-            } actions: {
-                Button("Scan This Mac") { c.scanThisMac() }.keyboardShortcut(.defaultAction).help("List the shortcuts already set up on this Mac (Return)")
+            PDEmpty("Find Your Shortcuts", text: "KeyCut can list the shortcuts already set up on this Mac.", icon: "desktopcomputer", role: .news) {
+                Button("Scan This Mac") { c.scanThisMac() }.keyboardShortcut(.defaultAction)
+                    .pdButton(.filled, tip: "List the shortcuts already set up on this Mac (Return)")
             }
         } else {
             List {
                 header(all: all, clashes: clashes.count).selectionDisabled()
-                if !c.readsMenus { MenuReadingExplainer(controller: c).selectionDisabled() }
-                if model.setupMode { setupBanner.selectionDisabled() }
+                if !c.readsMenus { MenuReadingExplainer(controller: c).selectionDisabled().listRowSeparator(.hidden) }
+                if model.setupMode { setupBanner.selectionDisabled().listRowSeparator(.hidden) }
                 if !clashes.isEmpty {
-                    SwiftUI.Section("Clashes") {
-                        ForEach(clashes) { ClashRow(controller: c, clash: $0) }
-                    }
+                    SwiftUI.Section {
+                        ForEach(clashes) { ClashRow(controller: c, clash: $0).padding(.horizontal, 8).listRowSeparator(.hidden) }
+                    } header: { PDHeading("Clashes", count: clashes.count) }
                 }
                 if shown.isEmpty {
                     Text(all.isEmpty ? "Nothing found yet. Allow app menus to find more." : "No shortcuts match this filter.")
-                        .foregroundStyle(.secondary).selectionDisabled()
-                    if !all.isEmpty && model.foundFilter != .all { Button("Show All") { model.foundFilter = .all }.help("Clear the filter") }
+                        .foregroundStyle(Theme.look.secondaryInk).selectionDisabled()
+                    if !all.isEmpty && model.foundFilter != .all { Button("Show All") { model.foundFilter = .all }.pdButton(small: true, tip: "Clear the filter") }
                 }
                 ForEach(shown) { section in
                     let open = expanded.contains(section.id) || section.rows.count <= 12 || model.isSearching
@@ -1090,11 +1094,11 @@ struct FoundPage: View {
                       clashes > 0 ? "\(clashes) clash\(clashes == 1 ? "" : "es")" : nil,
                       read.map { "Menus read " + $0.formatted(.relative(presentation: .named)) }]
                     .compactMap { $0 }.joined(separator: " · "))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.look.secondaryInk)
                 Spacer()
                 Button("Scan Again", systemImage: "arrow.clockwise") { c.scanThisMac() }
+                    .pdButton(small: true, tip: "Read the files and open apps' menus again")
                     .disabled(c.menuProgress != nil || c.readingFiles)
-                .help("Read the files and open apps' menus again")
             }
             // In the page, not the toolbar: four segments overflowed the toolbar at the window's default width.
             Picker("Show", selection: $model.foundFilter) {
@@ -1108,7 +1112,7 @@ struct FoundPage: View {
                 HStack {
                     Text("Reading menus: \(p.app) (\(p.index) of \(p.total))").font(.callout)
                     ProgressView(value: Double(p.index - 1), total: Double(p.total)).frame(maxWidth: 200)
-                    Button("Stop") { c.stopMenuScan() }.help("Stop reading menus; what was read stays")
+                    Button("Stop") { c.stopMenuScan() }.pdButton(small: true, tip: "Stop reading menus; what was read stays")
                 }
             } else if c.readingFiles {
                 HStack { ProgressView().controlSize(.small); Text("Reading preference files…").font(.callout) }
@@ -1117,7 +1121,7 @@ struct FoundPage: View {
     }
 
     private var setupBanner: some View {
-        GroupBox {
+        HStack(spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text("Tick what you want in your list. It shows when you open KeyCut. You can change it any time here.")
                     .fixedSize(horizontal: false, vertical: true)
@@ -1132,10 +1136,11 @@ struct FoundPage: View {
                     model.setupMode = false
                 }
                 .keyboardShortcut(.defaultAction)
-                .help("Finish setting up your list (Return)")
+                .pdButton(.filled, tip: "Finish setting up your list (Return)")
             }
-            .padding(4)
         }
+        .padding(PDSpace.inner)
+        .pdCard()
     }
 
     private func sectionHeader(_ s: Section, open: Bool) -> some View {
@@ -1153,8 +1158,8 @@ struct FoundPage: View {
                 .help(open ? "Collapse \(s.name)" : "Expand \(s.name)")
             }
             AppIconView(s.icon, size: 20)
-            Text(s.name).font(.headline).foregroundStyle(.primary)
-            Text("\(s.rows.count)" + (s.tags.isEmpty ? "" : " · " + s.tags)).font(.callout).foregroundStyle(.secondary)
+            Text(s.name).font(PDType.heading).foregroundStyle(Theme.look.ink)
+            Text("\(s.rows.count)" + (s.tags.isEmpty ? "" : " · " + s.tags)).font(PDType.meta).foregroundStyle(Theme.look.secondaryInk)
             Spacer()
             if !allIn || s.rows.contains(where: \.isMenu) {  // kept rows are removed on your pages, so no Remove All for them alone
                 Button(allIn ? "Remove All" : "Add All") { Self.setAll(s.rows, name: s.name, !allIn, c) }
@@ -1179,10 +1184,12 @@ struct FoundPage: View {
             .help(kept ? "Kept: edit or delete it on your pages" : "Put it in your list")
             .accessibilityLabel("In my list: \(b.title), \(b.combo.spoken)" + (kept ? ", kept" : ""))
             Spacer(minLength: 8)
-            Text(kept ? "Kept" : tag).font(.callout).foregroundStyle(.secondary).lineLimit(1)
+            Text(kept ? "Kept" : tag).font(PDType.meta).foregroundStyle(Theme.look.secondaryInk).lineLimit(1)
             UsageColumns(count: c.uses(of: b)?.count, lastUsed: c.uses(of: b)?.lastUsed, layout: .count, hidesZero: true)
             KeyCap(combo: b.combo).keycapColumn()
         }
+        .padding(.horizontal, 8)
+        .listRowSeparatorTint(Theme.look.stroke)
         .contentShape(Rectangle())
         .contextMenu {
             if let guessed { Button("Not \(guessed.name)") { controller.reject(found: b) } }
@@ -1226,24 +1233,26 @@ struct ClashRow: View {
     }
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: clash.isWarning ? "exclamationmark.triangle.fill" : "exclamationmark.circle")
-                .foregroundStyle(clash.isWarning ? Theme.warn : .secondary)
-                .accessibilityHidden(true)
+        HStack(alignment: .center, spacing: 8) {
+            PDPill(clash.isWarning ? "Clash" : "May clash", symbol: clash.isWarning ? "exclamationmark.triangle.fill" : "exclamationmark.circle",
+                   role: clash.isWarning ? .turn : .quiet, iconOnly: true)
+                .fixedSize()
             KeyCap(combo: clash.combo)
             Text(sentence).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
-            Button("Find a Free Shortcut…") { ToolWindows.showFinder(controller, modifiers: clash.combo.modifiers) }.help("Find free keys with the same modifiers")
+            Button("Find a Free Shortcut…") { ToolWindows.showFinder(controller, modifiers: clash.combo.modifiers) }
+                .pdButton(.tinted, small: true, tip: "Find free keys with the same modifiers")
             if clash.owners.contains(where: { $0.name == "macOS" }) {
                 // shortcut: the Keyboard Shortcuts deep link is unverified on 14/15; it lands in Keyboard settings at worst
                 Button("Show in macOS") {
                     NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension")!)
                 }
-                .help("Open Keyboard Shortcuts in System Settings")
+                .pdButton(small: true, tip: "Open Keyboard Shortcuts in System Settings")
             }
-            Button("Ignore") { controller.dismissClash(clash.id) }.help("Hide this clash")
+            Button("Ignore") { controller.dismissClash(clash.id) }.pdButton(small: true, tip: "Hide this clash")
         }
-        .controlSize(.small)
+        .padding(.horizontal, PDSpace.inner).padding(.vertical, 7)
+        .pdCard()
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(clash.isWarning ? "Clash" : "May clash"): \(clash.combo.spoken). \(sentence)")
     }
@@ -1254,17 +1263,18 @@ struct MenuReadingExplainer: View {
     @ObservedObject var controller: AppController
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "desktopcomputer").font(.title2).foregroundStyle(.tint).accessibilityHidden(true)
+        HStack(alignment: .top, spacing: PDSpace.inner) {
+            PDCircle(.news, icon: "desktopcomputer")
             VStack(alignment: .leading, spacing: 4) {
-                Text("Read app menus too").font(.headline)
+                Text("Read app menus too").font(PDType.heading)
                 Text("KeyCut can list the shortcuts in the menus of apps you have open. It reads only each command's name and keys. It never clicks, types or changes anything. Needs Accessibility.")
-                    .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .foregroundStyle(Theme.look.secondaryInk).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
-            Button("Allow…") { controller.allowMenuReading() }.help("Turn on reading app menus and allow Accessibility")
+            Button("Allow…") { controller.allowMenuReading() }.pdButton(.tinted, tip: "Turn on reading app menus and allow Accessibility")
         }
-        .padding(.vertical, 4)
+        .padding(PDSpace.inner)
+        .pdCard()
     }
 }
 
@@ -1281,10 +1291,11 @@ struct StalePage: View {
         let rows = Self.rows(controller).filter(query.matches)
         List(selection: $model.selection) {
             Text("Shortcuts you kept but haven't pressed in a while. Pressing one takes it off this list.")
-                .foregroundStyle(.secondary).selectionDisabled()
+                .foregroundStyle(Theme.look.secondaryInk).selectionDisabled()
             ForEach(rows) { k in
                 ShortcutRow(kept: k, conflicts: controller.conflicts(for: k), usage: usage == .none ? .none : .count, indent: 0,
                             detail: ShortcutRow.lastUsedText(k), showsApp: true, hidesZero: true)
+                    .listRow(selected: model.selection.contains(.kept(k.id)))
                     .tag(RowID.kept(k.id))
             }
         }

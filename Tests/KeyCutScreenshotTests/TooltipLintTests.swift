@@ -17,7 +17,7 @@ final class TooltipLintTests: XCTestCase {
                 var up = i, down = i
                 while up > 0, trimmed(up - 1).hasPrefix(".") { up -= 1 }
                 while down + 1 < lines.count, trimmed(down + 1).hasPrefix(".") { down += 1 }
-                return lines[up...down].contains { $0.contains(".help(") }
+                return lines[up...down].contains { line in [".help(", ".pdButton(", ".pdTip("].contains { line.contains($0) } }
             }
             /// The image's own line and the modifiers chained after it.
             func chain(_ i: Int) -> String {
@@ -35,7 +35,7 @@ final class TooltipLintTests: XCTestCase {
                    !chain(i).contains(".help("), !chain(i).contains("accessibilityHidden(true)") {
                     missing.append("\(file):\(i + 1) status image")
                 }
-                // `.labelStyle(.iconOnly)` (also inside AnyLabelStyle)
+                // `.labelStyle(.iconOnly)`
                 if line.contains(".iconOnly"), !chainHasHelp(i) {
                     // a Label inside `} label: { … }`: the help sits on the button, after the closing brace
                     var end = i

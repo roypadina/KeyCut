@@ -9,6 +9,8 @@ APP="${APP_SRC:-$HERE/../..}"                                                   
 GIF="${GIF:-$HERE/../demo.gif}"                                                 # repo: docs/demo.gif
 BUILD="${BUILD:-${TMPDIR:-/tmp}/keycut-demo}"                                   # never inside the repo (hundreds of MB of frames)
 mkdir -p "$BUILD"
+# The look comes from the package SwiftPM fetched (`swift build` once first): built as its own static module.
+"$APP/.build/checkouts/PadinaDesignSystem/Scripts/build-module.sh" "$BUILD" "$(uname -m)-apple-macos14"
 # The logic lives in KeyCutCore; the UI sources `import KeyCutCore`. Both become static modules (UI with -enable-testing, so the scene can
 # `@testable import` its internal views and AppController). main.swift (the app's entry point) is left out. The data is the
 # screenshot tests' Fixture (Tests/KeyCutScreenshotTests/Fixtures.swift), compiled next to the scene.
@@ -21,7 +23,7 @@ SPARKLE="${SPARKLE:-$APP/.build/artifacts/sparkle/Sparkle/Sparkle.xcframework/ma
 swiftc -swift-version 6 -O -parse-as-library -enable-testing -emit-library -static -module-name KeyCutApp -emit-module -emit-module-path "$BUILD/KeyCutApp.swiftmodule" \
   -I "$BUILD" -F "$SPARKLE" -suppress-warnings -o "$BUILD/libKeyCutApp.a" "${UI[@]}"
 swiftc -swift-version 5 -parse-as-library -O -suppress-warnings -I "$BUILD" -L "$BUILD" -F "$SPARKLE" -framework Sparkle -Xlinker -rpath -Xlinker "$SPARKLE" \
-  -lKeyCutApp -lKeyCutCore -o "$BUILD/demo" "$KIT/DemoKit.swift" "$APP/Tests/KeyCutScreenshotTests/Fixtures.swift" "$HERE/scene.swift"
+  -lKeyCutApp -lKeyCutCore -lPadinaDesignSystem -o "$BUILD/demo" "$KIT/DemoKit.swift" "$APP/Tests/KeyCutScreenshotTests/Fixtures.swift" "$HERE/scene.swift"
 rm -rf "$BUILD/frames"
 KEYCUT_ASSETS="$APP/Assets/icons" \
   "$BUILD/demo" "$BUILD/frames" 30 -AppleLocale en_US -AppleLanguages "(en)"     # en_US: "1 hour ago", "9:41 AM"-style text

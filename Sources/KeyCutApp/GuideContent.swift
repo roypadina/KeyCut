@@ -1,5 +1,6 @@
 import SwiftUI
 import KeyCutCore
+import PadinaDesignSystem
 
 /// KeyCut's side of the guide kit (GuideState.swift + GuideWindow.swift are app-agnostic): the adapter, the pages and
 /// their pictures. A change users can see updates this file in the same change: a `news` page stamped NEXT (or, for a
@@ -107,8 +108,9 @@ struct GuidePicture: View {
         VStack(alignment: .leading, spacing: 0, content: content)
             .padding(.vertical, 6)
             .frame(width: width)
-            .background(.background, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.separator))
+            .foregroundStyle(Theme.look.ink)
+            .background(Theme.look.window, in: RoundedRectangle(cornerRadius: PDRadius.inner, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: PDRadius.inner, style: .continuous).strokeBorder(Theme.look.stroke))
             .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
     }
 
@@ -151,19 +153,18 @@ struct GuidePicture: View {
         card(width: 556) {  // laid out as wide as the quick list, so the rows keep their full button titles
             HStack(spacing: 8) {
                 Image(systemName: "chevron.down").frame(width: 20)
-                Text("Review").font(.headline)
-                Text("2 waiting").font(.callout).foregroundStyle(.secondary)
+                Text("Review").font(PDType.heading)
+                PDPill("2 waiting", symbol: "tray.and.arrow.down", role: .turn, filled: true)
                 Spacer()
-                Text("Open in Window").font(.callout).foregroundStyle(.tint)
+                Button("Open in Window") {}.pdButton(small: true, tip: "Open Review in the Shortcuts window")
             }
             .padding(.horizontal, 12).padding(.vertical, 6)
             ForEach(Self.pending) { NewShortcutRow(pending: $0, remember: {}, ignore: { _ in }) }
             Divider().padding(.vertical, 4)
             HStack(spacing: 8) {
-                Image(systemName: "arrow.uturn.backward").foregroundStyle(.secondary)
-                Text("Dismissed ⇧⌘L in Terminal").font(.callout).foregroundStyle(.secondary)
+                PDDone("Dismissed ⇧⌘L in Terminal")
                 Spacer()
-                Button("Undo") {}.buttonStyle(.borderless).help("Undo the last change")
+                Button("Undo") {}.pdButton(.tinted, small: true, tip: "Undo the last change")
             }
             .padding(.horizontal, 12).padding(.vertical, 4)
         }
@@ -253,7 +254,7 @@ struct GuidePicture: View {
             ForEach(Self.onShiftCmdK) { BuiltinRow(row: $0, showsIcon: true) }
             Divider().padding(.vertical, 4)
             HStack {
-                Button("Find a Free Shortcut…", systemImage: "keyboard") {}.help("Find keys nothing uses yet")
+                Button("Find a Free Shortcut…", systemImage: "keyboard") {}.pdButton(tip: "Find keys nothing uses yet")
                 Spacer()
             }
             .padding(.horizontal, 12).padding(.vertical, 2)
@@ -265,20 +266,20 @@ struct GuidePicture: View {
             Text("12 shortcuts in 5 apps · 1 clash").font(.callout).foregroundStyle(.secondary)
                 .padding(.horizontal, 12).padding(.vertical, 4)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.warn)
+                PDPill("Clash", symbol: "exclamationmark.triangle.fill", role: .turn, iconOnly: true)
                 KeyCap(combo: Self.k("opt+space"))
                 Text("Launcher and Notes Helper both use it. Only one of them gets it.").font(.callout)
             }
             .padding(.horizontal, 12).padding(.vertical, 6)
             Divider()
             HStack(alignment: .top, spacing: 10) {
-                Image(systemName: "desktopcomputer").foregroundStyle(.tint)
+                PDCircle(.news, icon: "desktopcomputer", size: 24)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Read app menus too").font(.headline)
+                    Text("Read app menus too").font(PDType.heading)
                     Text("Needs Accessibility. KeyCut reads only each command's name and keys.").font(.callout).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("Allow…") {}.help("Turn on reading app menus and allow Accessibility")
+                Button("Allow…") {}.pdButton(.tinted, small: true, tip: "Turn on reading app menus and allow Accessibility")
             }
             .padding(.horizontal, 12).padding(.vertical, 6)
             Divider()

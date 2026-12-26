@@ -11,7 +11,7 @@ enum PanelLayout {
     static let minHeight: Double = 340
     static let maxHeight: Double = 560
     static let header: Double = 48, footer: Double = 40, sectionHeader: Double = 34, row: Double = 28
-    static let banner: Double = 92, emptyBlock: Double = 132
+    static let banner: Double = 100, emptyBlock: Double = 290
     /// A shown category lists this many built-in rows in the quick list before "Show N More".
     static let builtinCap = 8
 

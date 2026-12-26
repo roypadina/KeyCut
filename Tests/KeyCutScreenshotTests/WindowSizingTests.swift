@@ -63,9 +63,9 @@ final class WindowSizingTests: XCTestCase {
         let k = Fixture.kept[0]
         let p = PendingShortcut(combo: KeyCombo(keyCode: 32, modifiers: .hyper), app: Fixture.safari, firstSeen: Date(), lastSeen: Date())
         let cases: [(String, ShortcutEditorView)] = [
-            ("New", ShortcutEditorView(controller: c, combo: nil, scope: .global, showsTitle: true, onDone: {})),
-            ("Edit", ShortcutEditorView(controller: c, combo: k.combo, scope: k.scope, editing: k.id, note: k.note, showsTitle: true, onDone: {})),
-            ("Remember", ShortcutEditorView(controller: c, combo: p.combo, scope: .app(Fixture.safari), pendingID: p.id, showsTitle: true, onDone: {}))
+            ("New", ShortcutEditorView(controller: c, combo: nil, scope: .global, onDone: {})),
+            ("Edit", ShortcutEditorView(controller: c, combo: k.combo, scope: k.scope, editing: k.id, note: k.note, onDone: {})),
+            ("Remember", ShortcutEditorView(controller: c, combo: p.combo, scope: .app(Fixture.safari), pendingID: p.id, onDone: {}))
         ]
         for (name, view) in cases {
             let size = bareFitting(view)

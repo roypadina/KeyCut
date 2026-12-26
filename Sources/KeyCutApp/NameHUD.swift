@@ -1,5 +1,6 @@
 import AppKit
 import KeyCutCore
+import PadinaDesignSystem
 import SwiftUI
 
 /// "Show its name when I press it": a small popup with the shortcut's description, low on the screen with the
@@ -69,15 +70,17 @@ final class NameHUD {
     }
 }
 
-/// App icon (globe for Global) · description · one keycap, on the system material (opaque under Reduce Transparency).
+/// App icon (globe for Global) · description · one keycap, on the card the family's notifications use (opaque).
 struct NameHUDView: View {
     let kept: KeptShortcut
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         HStack(spacing: 12) {
             AppIconView(scope: kept.listScope, size: 32)
             Text(kept.note.isEmpty ? kept.combo.display : kept.spokenName)  // "Wispr Flow: Start Notetaker" with an owner
-                .font(.headline)
+                .font(PDType.headline)
+                .foregroundStyle(Theme.look.ink)
                 .lineLimit(2)
                 .frame(maxWidth: 360, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -85,8 +88,10 @@ struct NameHUDView: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 14)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.separator))
+        .background(Theme.look.hero, in: RoundedRectangle(cornerRadius: PDRadius.island, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: PDRadius.island, style: .continuous)
+            .strokeBorder(contrast == .increased ? Theme.look.ink : Theme.look.stroke))
+        .foregroundStyle(Theme.look.ink)
         .fixedSize()
         .accessibilityElement(children: .combine)
     }

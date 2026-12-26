@@ -1,5 +1,6 @@
 import AppKit
 import KeyCutCore
+import PadinaDesignSystem
 import SwiftUI
 
 /// The quick list: a non-activating panel under the status item. It takes the keyboard (search field) but never
@@ -206,26 +207,33 @@ struct PanelView: View {
         return pending.count + groups.reduce(0) { $0 + $1.items.count + $1.builtin.count } + hits.rows.count + hits.more
     }
 
+    private var theme: PDTheme { Theme.look }
+
     var body: some View {
         VStack(spacing: 0) {
             header
-            Divider()
+            rule
             if state.keyFilter != nil {
                 KeyFilterBar(filter: Binding(get: { state.keyFilter ?? KeyFilter() }, set: { state.keyFilter = $0 }), count: resultCount,
                              onClose: { state.keyFilter = nil; state.focusSearch() })
-                Divider()
+                rule
             }
             banner
             if let text = state.undoText { undoStrip(text) }
             content
-            Divider()
+            rule
             footer
         }
         .frame(width: PanelLayout.width)
         .frame(maxHeight: .infinity)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.separator))
+        .background(theme.window)
+        .clipShape(RoundedRectangle(cornerRadius: PDRadius.notice, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: PDRadius.notice, style: .continuous).strokeBorder(theme.stroke))
+        .foregroundStyle(theme.ink)
+        .keycutLook()
     }
+
+    private var rule: some View { Rectangle().fill(theme.stroke).frame(height: 1) }
 
     // MARK: header
 
@@ -244,6 +252,7 @@ struct PanelView: View {
         }
         .padding(.horizontal, 12)
         .frame(height: 48)
+        .background(theme.hero)
     }
 
     /// The label is the indicator: "All Apps", "Global" or the app, each with its icon (PRN-2).
@@ -258,7 +267,10 @@ struct PanelView: View {
                     Text(KeptGroups.apps(controller.registry.kept).first { $0.app.bundleID == id }?.app.name ?? "App").lineLimit(1)
                 }
             }
+            .font(PDType.button).foregroundStyle(theme.ink)
         }
+        .padding(.horizontal, 9).frame(height: 26)
+        .background(RoundedRectangle(cornerRadius: PDRadius.chip, style: .continuous).fill(theme.soft))
         .help("Show shortcuts for")
         .accessibilityLabel("Show shortcuts for")
     }
@@ -286,51 +298,46 @@ struct PanelView: View {
     // MARK: banner (FLW-9)
 
     @ViewBuilder private var banner: some View {
-        if !controller.preferences.watching || !controller.inputMonitoringGranted {
-            HStack(alignment: .top, spacing: 10) {
-                Image(systemName: controller.preferences.watching ? "exclamationmark.triangle.fill" : "pause.circle")
-                    .foregroundStyle(controller.preferences.watching ? Theme.warn : .secondary)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 4) {
-                    if controller.preferences.watching {
-                        Text("KeyCut can't see shortcuts yet").font(.headline)
-                        Text("Allow KeyCut in Privacy & Security > Input Monitoring. It only looks at ⌘ and ⌃ combos.")
-                            .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                        Button("Open System Settings…") { controller.openInputMonitoringSettings() }
-                            .controlSize(.small)
-                        .help("Open Input Monitoring in System Settings")
-                    } else {
-                        Text("Watching is paused").font(.headline)
-                        Button("Resume Watching") { controller.preferences.watching = true }.controlSize(.small).help("Notice the shortcuts you press again")
-                    }
+        if !controller.preferences.watching {
+            PDBanner("Watching is paused", symbol: "pause.circle", role: .quiet) {
+                Button("Resume Watching") { controller.preferences.watching = true }
+                    .pdButton(.tinted, small: true, tip: "Notice the shortcuts you press again")
+            }
+            .padding(.horizontal, 8).padding(.top, 8)
+        } else if !controller.inputMonitoringGranted {
+            // A card, not `PDBanner`: the title and the longer explanation need two weights.
+            HStack(alignment: .top, spacing: PDSpace.inner) {
+                PDCircle(.fix, icon: "exclamationmark.triangle")
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("KeyCut can't see shortcuts yet").font(PDType.heading)
+                    Text("Allow KeyCut in Privacy & Security > Input Monitoring. It only looks at ⌘ and ⌃ combos.")
+                        .font(PDType.meta).foregroundStyle(theme.secondaryInk).fixedSize(horizontal: false, vertical: true)
+                    Button("Open System Settings…") { controller.openInputMonitoringSettings() }
+                        .pdButton(.tinted, small: true, tip: "Open Input Monitoring in System Settings")
                 }
                 Spacer(minLength: 0)
             }
-            .padding(12)
-            Divider()
+            .padding(PDSpace.inner)
+            .pdCard()
+            .padding(.horizontal, 8).padding(.top, 8)
         }
     }
 
     // MARK: undo strip (UND-4: in place, never timed — FLW-18)
 
     private func undoStrip(_ text: String) -> some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Image(systemName: "arrow.uturn.backward").foregroundStyle(.secondary).accessibilityHidden(true)
-                Text(text).font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                Spacer(minLength: 8)
-                Button("Undo") {
-                    if controller.undoManager.canUndo { controller.undoManager.undo() }
-                    state.undoText = nil
-                    state.focusSearch()
-                }
-                .buttonStyle(.borderless)
-                .help("Undo the last change")
+        HStack(spacing: 8) {
+            PDDone(text)
+            Spacer(minLength: 8)
+            Button("Undo") {
+                if controller.undoManager.canUndo { controller.undoManager.undo() }
+                state.undoText = nil
+                state.focusSearch()
             }
-            .padding(.horizontal, 12)
-            .frame(height: 28)
-            Divider()
+            .pdButton(.tinted, small: true, tip: "Undo the last change")
         }
+        .padding(.horizontal, 12)
+        .frame(height: 32)
     }
 
     /// Runs a row action and offers its Undo in place, announced to VoiceOver (A11Y-6).
@@ -346,12 +353,9 @@ struct PanelView: View {
     @ViewBuilder private var content: some View {
         let waiting = pending, pending = visiblePending, groups = groups
         if controller.registry.kept.isEmpty && controller.registry.pending.isEmpty {
-            ContentUnavailableView {
-                Label("No shortcuts yet", systemImage: "keyboard")
-            } description: {
-                Text("Use a ⌘ or ⌃ shortcut in any app. KeyCut offers to remember the ones you don't know by heart. New here? The KeyCut Guide (?) shows how it works.")
-            } actions: {
-                Button("New Shortcut…") { close(); ShortcutsWindow.shared.present(EditorRequest()) }.help("Add a shortcut by hand (⌘N)")
+            PDEmpty("No shortcuts yet", text: "Use a ⌘ or ⌃ shortcut in any app. KeyCut offers to remember the ones you don't know by heart. New here? The KeyCut Guide (?) shows how it works.",
+                    icon: "keyboard", role: .news) {
+                Button("New Shortcut…") { close(); ShortcutsWindow.shared.present(EditorRequest()) }.pdButton(.filled, tip: "Add a shortcut by hand (⌘N)")
             }
             .frame(maxHeight: .infinity)
         } else if waiting.isEmpty && groups.isEmpty && hiddenHits.rows.isEmpty {
@@ -370,25 +374,29 @@ struct PanelView: View {
                             let sectionIDs = reorders ? appSections.map(\.group.key) : nil
                             ForEach(appSections, id: \.group.id) { s in
                                 Section {
-                                    let shown = visibleRows(s)
-                                    ForEach(shown) { row in listRow(row, among: reorders ? s.rows.map(\.id) : nil) }
-                                    if s.rows.count > shown.count {
-                                        Button("Show \(s.rows.count - shown.count) More") { state.expanded.insert(s.group.id) }
-                                            .buttonStyle(.borderless)
-                                            .padding(.leading, 40)
-                                            .frame(height: 24)
-                                        .help("Show the rest of this group")
+                                    let shown = visibleRows(s), more = s.rows.count - shown.count
+                                    ForEach(shown) { row in
+                                        listRow(row, among: reorders ? s.rows.map(\.id) : nil)
+                                            .cardRow(first: row.id == shown.first?.id, last: more == 0 && row.id == shown.last?.id)
+                                    }
+                                    if more > 0 {
+                                        moreButton("Show \(more) More", tip: "Show the rest of this group") { state.expanded.insert(s.group.id) }
+                                            .cardRow(first: false, last: true)
                                     }
                                 } header: {
                                     AppSectionHeader(scope: s.group.scope, caption: s.group.isCurrentApp ? "Current app" : nil,
                                                      count: s.group.count, category: s.group.category)
-                                        .background(.regularMaterial)
+                                        .background(theme.window)
                                         .modifier(Reorderable(id: s.group.key, ids: sectionIDs, move: controller.moveSection))
                                 }
                             }
                         } else {
                             let rows = flatRows
-                            ForEach(rows) { row in listRow(row, among: reorders ? rows.map(\.id) : nil, showsApp: true) }
+                            ForEach(rows) { row in
+                                listRow(row, among: reorders ? rows.map(\.id) : nil, showsApp: true)
+                                    .cardRow(first: row.id == rows.first?.id, last: row.id == rows.last?.id)
+                                    .padding(.top, row.id == rows.first?.id ? 8 : 0)
+                            }
                         }
                         if let k = staleRow {
                             Section {
@@ -399,46 +407,30 @@ struct PanelView: View {
                                     .onTapGesture(count: 2) { edit(k) }
                                     .rightClickMenu { keptMenu(k) }
                                     .accessibilityAction { edit(k) }
+                                    .cardRow(first: true, last: false)
                                     .id("stale-row")
-                                Button("Show All") { close(); ShortcutsWindow.shared.show(page: .stale) }
-                                    .buttonStyle(.borderless)
-                                    .help("Open the shortcuts you haven't used lately")
-                                    .padding(.leading, 40)
-                                    .frame(height: 24)
+                                moreButton("Show All", tip: "Open the shortcuts you haven't used lately") { close(); ShortcutsWindow.shared.show(page: .stale) }
+                                    .cardRow(first: false, last: true)
                             } header: {
-                                HStack {
-                                    Text("Not used lately").font(.headline)
-                                    Spacer()
-                                }
-                                .padding(.horizontal, 12)
-                                .frame(height: 28)
-                                .background(.regularMaterial)
-                                .accessibilityAddTraits(.isHeader)
+                                blockHeader("Not used lately")
                             }
                         }
                         let hits = hiddenHits
                         if !hits.rows.isEmpty {
                             Section {
-                                ForEach(hits.rows) { b in builtinRow(b, hidden: true) }
+                                ForEach(hits.rows) { b in
+                                    builtinRow(b, hidden: true)
+                                        .cardRow(first: b.id == hits.rows.first?.id, last: hits.more == 0 && b.id == hits.rows.last?.id)
+                                }
                                 if hits.more > 0 {
-                                    Button("Show All in Window") {
+                                    moreButton("Show All in Window", tip: "Open every result in the Shortcuts window") {
                                         close()
                                         ShortcutsWindow.shared.show(page: .hidden, search: state.search, keys: state.keyFilter)
                                     }
-                                    .buttonStyle(.borderless)
-                                    .padding(.leading, 40)
-                                    .frame(height: 24)
-                                    .help("Open every result in the Shortcuts window")
+                                    .cardRow(first: false, last: true)
                                 }
                             } header: {
-                                HStack {
-                                    Text("Built-in").font(.headline)
-                                    Spacer()
-                                }
-                                .padding(.horizontal, 12)
-                                .frame(height: 28)
-                                .background(.regularMaterial)
-                                .accessibilityAddTraits(.isHeader)
+                                blockHeader("Built-in")
                             }
                         }
                     }
@@ -454,49 +446,60 @@ struct PanelView: View {
         }
     }
 
+    /// A link at the end of a group's card.
+    private func moreButton(_ title: String, tip: String, action: @escaping () -> Void) -> some View {
+        Button(title, action: action)
+            .buttonStyle(.borderless)
+            .font(PDType.buttonQuiet)
+            .padding(.leading, 40)
+            .frame(maxWidth: .infinity, minHeight: 26, alignment: .leading)
+            .help(tip)
+    }
+
+    private func blockHeader(_ title: String) -> some View {
+        HStack {
+            Text(title).font(PDType.heading)
+            Spacer()
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 6)
+        .frame(height: 34)
+        .background(theme.window)
+        .accessibilityAddTraits(.isHeader)
+    }
+
     @ViewBuilder private var noMatch: some View {
         if !state.isSearching, state.filter != .all {
-            ContentUnavailableView {
-                Label(state.filter == .global ? "No Global shortcuts" : "No shortcuts for this app", systemImage: "line.3.horizontal.decrease.circle")
-            } actions: {
-                Button("Show All Apps") { state.filter = .all }.help("Show shortcuts for all apps")
+            PDEmpty(state.filter == .global ? "No Global shortcuts" : "No shortcuts for this app", icon: "line.3.horizontal.decrease", role: .quiet) {
+                Button("Show All Apps") { state.filter = .all }.pdButton(tip: "Show shortcuts for all apps")
             }
         } else {
-            ContentUnavailableView {
-                Label(state.search.isEmpty ? "No shortcuts on \(state.keyFilter?.display ?? "")"
-                      : "No shortcuts match “\(state.search)”" + (state.keyFilter?.isActive == true ? " on \(state.keyFilter!.display)" : ""),
-                      systemImage: "magnifyingglass")
-            } description: {
-                Text("Search by app, description or keys, like hyper+c.")
-            } actions: {
+            PDEmpty(state.search.isEmpty ? "No shortcuts on \(state.keyFilter?.display ?? "")"
+                    : "No shortcuts match “\(state.search)”" + (state.keyFilter?.isActive == true ? " on \(state.keyFilter!.display)" : ""),
+                    text: "Search by app, description or keys, like hyper+c.", icon: "magnifyingglass", role: .quiet) {
                 Button("Clear Search") {
                     state.search = ""
                     if state.keyFilter != nil { state.keyFilter = KeyFilter() }
                     state.filter = .all
                     state.focusSearch()
                 }
-                .help("Clear the search")
+                .pdButton(tip: "Clear the search")
             }
         }
     }
 
     /// 0 kept + shortcuts waiting in Review: the first action under the inbox instead of a void (FLW-14).
     private var emptyListBlock: some View {
-        VStack(spacing: 6) {
-            Divider().padding(.bottom, 10)
-            Image(systemName: "keyboard").font(.title2).foregroundStyle(.secondary).accessibilityHidden(true)
-            Text("Your list is empty").font(.headline)
-            Text("Remember one from Review above, or add one by hand.").font(.callout).foregroundStyle(.secondary)
-            Button("New Shortcut…") { close(); ShortcutsWindow.shared.present(EditorRequest()) }.padding(.top, 4).help("Add a shortcut by hand (⌘N)")
+        PDEmpty("Your list is empty", text: "Remember one from Review above, or add one by hand.", icon: "keyboard", role: .news) {
+            Button("New Shortcut…") { close(); ShortcutsWindow.shared.present(EditorRequest()) }.pdButton(tip: "Add a shortcut by hand (⌘N)")
         }
-        .frame(maxWidth: .infinity)
-        .padding(.bottom, 12)
     }
 
     /// Review: one row while collapsed (how many wait, Open in Window); expanded, the 3 newest with their buttons and
     /// "+N more" into the window. While searching, every matching row shows.
     private func reviewSection(waiting: [PendingShortcut], shown items: [PendingShortcut]) -> some View {
         Section {
+            let more = waiting.count - items.count
             ForEach(items) { p in
                 VStack(spacing: 0) {
                     NewShortcutRow(pending: p, showsButtons: state.editingID != p.id,
@@ -507,22 +510,17 @@ struct PanelView: View {
                         .rightClickMenu { pendingMenu(p) }
                     if state.editingID == p.id { RememberInline(controller: controller, state: state, pending: p, close: close) }
                 }
-                .background(Self.inboxTint)
+                .cardRow(first: p.id == items.first?.id, last: more <= 0 && p.id == items.last?.id)
                 .id(RowID.pending(p.id))
             }
-            let more = waiting.count - items.count
             if !items.isEmpty, more > 0 {
-                Button("+\(more) more — Open in Window") { openReview() }
-                    .buttonStyle(.borderless)
-                    .padding(.leading, 40)
-                    .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
-                    .background(Self.inboxTint)
-                    .help("See all \(waiting.count) waiting shortcuts in the Shortcuts window")
+                moreButton("+\(more) more — Open in Window", tip: "See all \(waiting.count) waiting shortcuts in the Shortcuts window") { openReview() }
+                    .cardRow(first: false, last: true)
             }
         } header: {
             HStack(spacing: 8) {
                 if state.isSearching {  // every match shows: nothing to fold
-                    Image(systemName: "tray.and.arrow.down.fill").foregroundStyle(.tint).frame(width: 20).accessibilityHidden(true)
+                    Image(systemName: "tray.and.arrow.down.fill").foregroundStyle(theme.accent).frame(width: 20).accessibilityHidden(true)
                 } else {
                     Button { toggleReview() } label: {
                         Image(systemName: "chevron.right")
@@ -533,21 +531,18 @@ struct PanelView: View {
                     .help(state.reviewExpanded ? "Hide the waiting shortcuts" : "Show the \(PanelLayout.reviewCap) newest waiting shortcuts")
                     .accessibilityLabel(state.reviewExpanded ? "Collapse Review" : "Expand Review")
                 }
-                Text("Review").font(.headline).accessibilityAddTraits(.isHeader)
-                Text("\(waiting.count) waiting").font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+                Text("Review").font(PDType.heading).accessibilityAddTraits(.isHeader)
+                PDPill("\(waiting.count) waiting", symbol: "tray.and.arrow.down", role: .turn, filled: true)
                 Spacer()
                 Button("Open in Window") { openReview() }
-                    .buttonStyle(.borderless)
-                    .controlSize(.small)
-                    .help("Open Review in the Shortcuts window")
+                    .pdButton(small: true, tip: "Open Review in the Shortcuts window")
                     .accessibilityLabel("Open Review in the Shortcuts window")
             }
             .padding(.horizontal, 12)
             .frame(height: 34)
             .contentShape(Rectangle())
             .onTapGesture { if !state.isSearching { toggleReview() } }  // the whole row folds and unfolds
-            .background(.regularMaterial)
-            .background(Self.inboxTint)
+            .background(theme.window)
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Review, \(waiting.count) waiting")
         }
@@ -562,9 +557,6 @@ struct PanelView: View {
         close()
         ShortcutsWindow.shared.show(page: .new)
     }
-
-    /// Review reads as its own block, apart from your list: a faint accent wash behind its header and rows.
-    static let inboxTint = Color.accentColor.opacity(0.07)
 
     /// The day's "Not used lately" row: empty search, All Apps, at least 8 kept, no banner, the setting on; picked from
     /// the kept rows the preset lists, the app you were in first.
@@ -605,11 +597,12 @@ struct PanelView: View {
             .id(RowID.kept(k.id))
     }
 
-    /// Selection highlight: accent tint, visible in an inactive panel too (controls there may draw grey).
+    /// Selection highlight: the soft fill with the accent's outline, visible in an inactive panel too.
     private func highlight(_ id: RowID) -> some View {
-        RoundedRectangle(cornerRadius: 6, style: .continuous)
-            .fill(state.selection == id ? Color.accentColor.opacity(0.22) : .clear)
-            .padding(.horizontal, 6)
+        let shape = RoundedRectangle(cornerRadius: PDRadius.chip, style: .continuous)
+        return shape.fill(state.selection == id ? theme.soft : .clear)
+            .overlay(shape.strokeBorder(state.selection == id ? theme.accent : .clear, lineWidth: 2))
+            .padding(.horizontal, 3).padding(.vertical, 1)
     }
 
     // MARK: actions
@@ -752,19 +745,18 @@ struct PanelView: View {
                     .accessibilityLabel("Preset, \(controller.activePreset.name)")
             }
             Button("New Shortcut…", systemImage: "plus") { close(); ShortcutsWindow.shared.present(EditorRequest()) }
-                .help("New Shortcut (⌘N)")
-            Button("Find a Free Shortcut…", systemImage: "keyboard") { close(); ToolWindows.showFinder(controller) }.help("Find keys nothing uses yet")
+                .pdButton(tip: "New Shortcut (⌘N)")
+            Button("Find a Free Shortcut…", systemImage: "keyboard") { close(); ToolWindows.showFinder(controller) }.pdButton(tip: "Find keys nothing uses yet")
             Spacer()
             Button("KeyCut Guide", systemImage: "questionmark.circle") { close(); GuideWindow.showTour() }
                 .labelStyle(.iconOnly)
                 .buttonStyle(.borderless)  // no bezel: the footer's three titled buttons keep their full titles
                 .help("KeyCut Guide")
             Button("Open Window", systemImage: "macwindow") { close(); ShortcutsWindow.shared.show() }
-                .help("Open the Shortcuts window (⌘O)")
+                .pdButton(tip: "Open the Shortcuts window (⌘O)")
         }
         .labelStyle(.titleAndIcon)
-        .controlSize(.regular)
-        .padding(.horizontal, 12)
+                .padding(.horizontal, 12)
         .frame(height: 40)
     }
 }
@@ -811,10 +803,9 @@ private struct RememberInline: View {
             HStack {
                 Spacer()
                 // Key equivalents reach the panel before the focused field: Esc cancels the editor, Return remembers.
-                Button("Cancel") { _ = state.cancel() }.keyboardShortcut(.cancelAction).help("Close without saving (Esc)")
-                Button("Remember", action: save).keyboardShortcut(.defaultAction).help("Keep it in your list (Return)")
+                Button("Cancel") { _ = state.cancel() }.keyboardShortcut(.cancelAction).pdButton(small: true, tip: "Close without saving (Esc)")
+                Button("Remember", action: save).keyboardShortcut(.defaultAction).pdButton(.filled, small: true, tip: "Keep it in your list (Return)")
             }
-            .controlSize(.small)
         }
         .padding(.leading, 40)
         .padding(.trailing, 12)

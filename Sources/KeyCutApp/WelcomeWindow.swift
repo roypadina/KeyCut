@@ -1,6 +1,7 @@
 import ServiceManagement
 import SwiftUI
 import KeyCutCore
+import PadinaDesignSystem
 
 /// First-launch welcome (MBX-18): why the app exists, how to use it, how to get back in without the icon (MBX-8),
 /// the quick-list hotkey, the login item (MBX-17) and the Input Monitoring grant (FLW-5: asked here, at first use). Shown once from AppDelegate, again from Settings > General.
@@ -46,7 +47,7 @@ struct WelcomeView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Welcome to KeyCut").font(.title2.bold())
                     Text("Your own cheat sheet of the shortcuts worth remembering.")
-                        .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(Theme.look.secondaryInk).fixedSize(horizontal: false, vertical: true)
                 }
             }
             // Three steps, each with its own control on its line (MBX-18, FLW-5: the permission is asked here, at first use).
@@ -55,7 +56,7 @@ struct WelcomeView: View {
                     Label { Text("Allowed") } icon: { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.good) }
                 } else {
                     // macOS's own prompt the first time; it links to Privacy & Security > Input Monitoring.
-                    Button("Allow Input Monitoring…") { controller.requestInputMonitoring() }.help("Open System Settings to let KeyCut notice the shortcuts you press")
+                    Button("Allow Input Monitoring…") { controller.requestInputMonitoring() }.pdButton(.tinted, tip: "Open System Settings to let KeyCut notice the shortcuts you press")
                 }
             }
             step(2, "Pick keys that open your list", hint ?? "Works from any app. There is no default.") {
@@ -65,7 +66,7 @@ struct WelcomeView: View {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Shortcuts window (optional)").font(.callout).fixedSize()
-                    Text(windowHint ?? "Opens it from any app, ready to search.").font(.callout).foregroundStyle(.secondary)
+                    Text(windowHint ?? "Opens it from any app, ready to search.").font(.callout).foregroundStyle(Theme.look.secondaryInk)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 8)
@@ -80,7 +81,7 @@ struct WelcomeView: View {
                 Button(controller.hasScanned ? "Show" : "Scan This Mac…") {
                     if controller.hasScanned { ShortcutsWindow.shared.show(page: .found) } else { ShortcutsWindow.shared.scan(setup: true) }
                 }
-                .help(controller.hasScanned ? "Open On This Mac" : "List the shortcuts already set up on this Mac")
+                .pdButton(tip: controller.hasScanned ? "Open On This Mac" : "List the shortcuts already set up on this Mac")
             }
             step(4, nil, nil) { LaunchAtLoginToggle() }
             // Selects the New to Mac preset: the basics (⌘C, ⌘V…) listed with their PC keys.
@@ -90,15 +91,18 @@ struct WelcomeView: View {
                 .padding(.leading, 30)
             .help("Use the New to Mac preset: the basics with their PC keys")
             Text("KeyCut lives in the menu bar. A dot on its icon means shortcuts wait in Review: Remember the ones worth keeping, Ignore the rest. Icon hidden? Open KeyCut again from Applications or Raycast.")
-                .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .foregroundStyle(Theme.look.secondaryInk).fixedSize(horizontal: false, vertical: true)
             SupportBox()
             HStack {
                 Spacer()
-                Button("Done", action: onDone).keyboardShortcut(.defaultAction).help("Close the Welcome window (Return)")
+                Button("Done", action: onDone).keyboardShortcut(.defaultAction).pdButton(.filled, tip: "Close the Welcome window (Return)")
             }
         }
         .padding(24)
         .frame(width: 460)
+        .foregroundStyle(Theme.look.ink)
+        .background(Theme.look.window)
+        .keycutLook()
         .onAppear { controller.applyWatching() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             controller.applyWatching()  // the user may have allowed it in System Settings
@@ -112,7 +116,7 @@ struct WelcomeView: View {
             VStack(alignment: .leading, spacing: 2) {
                 if let title { Text(title).font(.headline) }
                 if let detail {
-                    Text(detail).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Text(detail).font(.callout).foregroundStyle(Theme.look.secondaryInk).fixedSize(horizontal: false, vertical: true)
                 }
             }
             if title != nil { Spacer(minLength: 8) }
@@ -138,7 +142,7 @@ struct LaunchAtLoginToggle: View {
             if status == .requiresApproval {
                 Button("Allow in Login Items…") { SMAppService.openSystemSettingsLoginItems() }.help("Open Login Items in System Settings")
             } else if status == .notFound {
-                Text("Move KeyCut to Applications to open it at login.").font(.callout).foregroundStyle(.secondary)
+                Text("Move KeyCut to Applications to open it at login.").font(.callout).foregroundStyle(Theme.look.secondaryInk)
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -155,7 +159,7 @@ struct SupportBox: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Free and open source").font(.headline)
                     Text("If KeyCut saves you time, a coffee on Ko-fi keeps the next one coming.")
-                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        .font(.callout).foregroundStyle(Theme.look.secondaryInk).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()
                 Link("Support on Ko-fi ☕", destination: KeyCutLinks.koFi).buttonStyle(.bordered).help("Open KeyCut's Ko-fi page in your browser")

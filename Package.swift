@@ -23,7 +23,8 @@ let package = Package(
         )
     ],
     dependencies: [
-        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.10.0")
+        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.10.0"),
+        .package(url: "https://github.com/roypadina/PadinaDesignSystem", exact: "0.1.1")
     ],
     targets: [
         .target(
@@ -31,7 +32,7 @@ let package = Package(
         ),
         .executableTarget(
             name: "KeyCutApp",
-            dependencies: ["KeyCutCore", .product(name: "Sparkle", package: "Sparkle")],
+            dependencies: ["KeyCutCore", "PadinaDesignSystem", .product(name: "Sparkle", package: "Sparkle")],
             // Sparkle.framework is embedded in Contents/Frameworks (Scripts/package_app.sh).
             linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
         ),
@@ -45,7 +46,7 @@ let package = Package(
         ),
         .testTarget(
             name: "KeyCutScreenshotTests",
-            dependencies: ["KeyCutApp", "KeyCutCore"]
+            dependencies: ["KeyCutApp", "KeyCutCore", "PadinaDesignSystem"]
         )
     ]
 )

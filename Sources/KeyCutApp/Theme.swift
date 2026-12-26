@@ -1,30 +1,79 @@
 import AppKit
 import KeyCutCore
+import PadinaDesignSystem
 import SwiftUI
 
-/// One dynamic colour from a light/dark pair: flips with the appearance like the system's semantic colours.
-/// Increase Contrast uses the `hc` variants when given, else the pair. (PullPing `Theme.swift`.)
-private func dyn(light: NSColor, dark: NSColor, hcLight: NSColor? = nil, hcDark: NSColor? = nil) -> Color {
-    Color(nsColor: NSColor(name: nil) {
-        switch $0.bestMatch(from: [.aqua, .darkAqua, .accessibilityHighContrastAqua, .accessibilityHighContrastDarkAqua]) {
-        case .darkAqua: dark
-        case .accessibilityHighContrastAqua: hcLight ?? light
-        case .accessibilityHighContrastDarkAqua: hcDark ?? dark
-        default: light
-        }
-    })
-}
-
-private func rgb(_ hex: UInt32) -> NSColor {
-    NSColor(srgbRed: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
-}
-
-/// Signal hues. Light variants are deep (≥ 6:1 on #ECECEC), dark variants bright (≥ 5:1 on dark material), so they
-/// pass as text at caption size. State is never carried by colour alone: every use has a symbol and a word.
+/// The shared design system's colours. State is never carried by colour alone: every use has a symbol and a word.
 enum Theme {
-    static let warn = dyn(light: rgb(0x7D4E00), dark: rgb(0xE3A93A))  // amber: duplicate, may be shadowed
-    static let good = dyn(light: rgb(0x116329), dark: rgb(0x46C35A))  // green: free
-    static let bad = dyn(light: rgb(0xA40E26), dark: rgb(0xFF6B61))   // red: taken
+    static let look = PDTheme()
+    static let warn = look.tone(.turn).ink   // amber: duplicate, may be shadowed
+    static let good = look.tone(.ready).ink  // green: free
+    static let bad = look.tone(.fix).ink     // red: taken
+}
+
+extension View {
+    /// Set on each window's root: the package's text and accent colours under the system controls, and system tooltips
+    /// (every window here is key when used).
+    func keycutLook() -> some View {
+        environment(\.pdFloats, .system).tint(Theme.look.accent)
+    }
+}
+
+// MARK: - A group's rows on one card
+
+/// One row's slice of a group's card, so a lazy list stays lazy: the fill, the sides, and the corners of its ends.
+struct CardSlice: Shape {
+    let first: Bool, last: Bool
+    var closed = true  // false: only the edge, without the lines between rows
+
+    func path(in r: CGRect) -> Path {
+        let rad = PDRadius.inner, top = first ? rad : 0, bottom = last ? rad : 0
+        if closed {
+            return UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: bottom, bottomTrailingRadius: bottom,
+                                          topTrailingRadius: top, style: .continuous).path(in: r)
+        }
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.maxY - bottom))
+        p.addLine(to: CGPoint(x: r.minX, y: r.minY + top))
+        if first {
+            p.addQuadCurve(to: CGPoint(x: r.minX + rad, y: r.minY), control: CGPoint(x: r.minX, y: r.minY))
+            p.addLine(to: CGPoint(x: r.maxX - rad, y: r.minY))
+            p.addQuadCurve(to: CGPoint(x: r.maxX, y: r.minY + rad), control: CGPoint(x: r.maxX, y: r.minY))
+        } else {
+            p.move(to: CGPoint(x: r.maxX, y: r.minY))
+        }
+        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY - bottom))
+        if last {
+            p.addQuadCurve(to: CGPoint(x: r.maxX - rad, y: r.maxY), control: CGPoint(x: r.maxX, y: r.maxY))
+            p.addLine(to: CGPoint(x: r.minX + rad, y: r.maxY))
+            p.addQuadCurve(to: CGPoint(x: r.minX, y: r.maxY - rad), control: CGPoint(x: r.minX, y: r.maxY))
+        }
+        return p
+    }
+}
+
+private struct CardRow: ViewModifier {
+    let first: Bool, last: Bool
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
+        content
+            .background(CardSlice(first: first, last: last).fill(Theme.look.surface))
+            .overlay(CardSlice(first: first, last: last, closed: false)
+                .stroke(contrast == .increased ? Theme.look.ink : Theme.look.stroke, lineWidth: 1)
+                .allowsHitTesting(false))
+            .padding(.horizontal, 8)
+    }
+}
+
+extension View {
+    /// A selectable row of a window's `List`, with the package's selection look (the list's margin is the room inside it).
+    func listRow(selected: Bool) -> some View { pdListSelection(selected) }
+
+    /// A window's page under the system's toolbar: the package's background behind a `List` or an empty state.
+    func pageBackground() -> some View { scrollContentBackground(.hidden).background(Theme.look.window) }
+
+    func cardRow(first: Bool, last: Bool) -> some View { modifier(CardRow(first: first, last: last)) }
 }
 
 // MARK: - Key cap
@@ -170,12 +219,12 @@ struct AppIconView: View {
     }
 
     private func tile(_ symbol: String) -> some View {
-        RoundedRectangle(cornerRadius: size * 0.22, style: .continuous).fill(.quaternary)
-            .overlay(Image(systemName: symbol).resizable().scaledToFit().padding(size * 0.16).foregroundStyle(.tint).accessibilityHidden(true))
+        RoundedRectangle(cornerRadius: size * 0.22, style: .continuous).fill(Theme.look.soft)
+            .overlay(Image(systemName: symbol).resizable().scaledToFit().padding(size * 0.16).foregroundStyle(Theme.look.accent).accessibilityHidden(true))
     }
 
     private var dashed: some View {
-        Image(systemName: "app.dashed").resizable().scaledToFit().foregroundStyle(.secondary).accessibilityHidden(true)
+        Image(systemName: "app.dashed").resizable().scaledToFit().foregroundStyle(Theme.look.secondaryInk).accessibilityHidden(true)
     }
 }
 
@@ -208,38 +257,19 @@ func popUp(_ menu: NSMenu, at point: NSPoint, in view: NSView) {
     }
 }
 
-/// A borderless button that opens an AppKit menu below itself on click (PullPing `StatusPanelView.swift`).
+/// The package's menu button, with a chevron after the label.
 struct PopUpMenuButton<Label: View>: View {
     var chevron = true
     let menu: () -> NSMenu
     @ViewBuilder let label: () -> Label
-    @State private var anchor = Anchor()
 
     var body: some View {
-        Button {
-            guard let view = anchor.view else { return }
-            popUp(menu(), at: NSPoint(x: 0, y: view.isFlipped ? view.bounds.maxY + 4 : -4), in: view)
-        } label: {
+        PDMenuButton(menu: menu) {
             HStack(spacing: 3) {
                 label()
                 if chevron { Image(systemName: "chevron.down").font(.caption2.weight(.semibold)).accessibilityHidden(true) }
             }
         }
-        .buttonStyle(.borderless)
-        .fixedSize()
-        .background(AnchorView(anchor: anchor))
-    }
-
-    final class Anchor { weak var view: NSView? }
-
-    struct AnchorView: NSViewRepresentable {
-        let anchor: Anchor
-        func makeNSView(context: Context) -> NSView {
-            let view = NSView()
-            anchor.view = view
-            return view
-        }
-        func updateNSView(_ view: NSView, context: Context) { anchor.view = view }
     }
 }
 
@@ -313,13 +343,12 @@ struct DuplicateBadge: View {
             case .owner:
                 HStack(spacing: 4) {
                     if let first = conflicts.first(where: { $0.level == .conflict }) { OwnerIcon(conflict: first, size: 12) }
-                    Text(Self.ownerName(conflicts) + "?").font(.callout.italic()).foregroundStyle(.secondary).lineLimit(1)
+                    Text(Self.ownerName(conflicts) + "?").font(PDType.meta.italic()).foregroundStyle(Theme.look.secondaryInk).lineLimit(1)
                 }
-                .opacity(0.7)  // a guess, not your answer
             case .duplicate:
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.warn).help(text)
+                PDPill(text, symbol: "exclamationmark.triangle.fill", role: .turn, iconOnly: true)
             case .shadowed:
-                Image(systemName: "exclamationmark.circle").foregroundStyle(.secondary).help(text)
+                PDPill(text, symbol: "exclamationmark.circle", role: .quiet, iconOnly: true)
             }
         }
         .help(text)
@@ -381,7 +410,7 @@ struct ConflictStatusLine: View {
         VStack(alignment: .leading, spacing: 2) {
             ForEach(info, id: \.self) { line in  // information, never a warning
                 Label { Text(line).fixedSize(horizontal: false, vertical: true) } icon: {
-                    Image(systemName: "info.circle").foregroundStyle(.secondary)
+                    Image(systemName: "info.circle").foregroundStyle(Theme.look.secondaryInk)
                 }
             }
             if conflicts.isEmpty && info.isEmpty {
@@ -395,7 +424,7 @@ struct ConflictStatusLine: View {
                         .fixedSize(horizontal: false, vertical: true)
                 } icon: {
                     Image(systemName: c.level == .conflict ? "exclamationmark.triangle.fill" : "exclamationmark.circle")
-                        .foregroundStyle(c.level == .conflict ? Theme.warn : .secondary)
+                        .foregroundStyle(c.level == .conflict ? Theme.warn : Theme.look.secondaryInk)
                 }
             }
         }
