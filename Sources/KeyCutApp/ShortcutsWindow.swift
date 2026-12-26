@@ -517,6 +517,7 @@ struct ShortcutsView: View {
                     Button("Edit…") { model.sheet = .edit(k[0]) }
                     Toggle("Show Name When Used", isOn: Binding(get: { k[0].showsName },
                                                                  set: { controller.setShowName(k[0].id, $0) }))
+                    OwnerMenuItems(controller: controller, kept: k[0])
                 }
                 if !k.isEmpty { Button(k.count == 1 ? "Delete" : "Delete \(k.count) Shortcuts") { delete(k) } }
                 if b.count == 1 { BuiltinMenuItems(controller: controller, row: b[0], shown: true, keep: { keep(b[0]) }) }
@@ -579,7 +580,10 @@ struct ShortcutsView: View {
             }
             .contextMenu(forSelectionType: RowID.self) { ids in
                 let p = items.filter { ids.contains(.pending($0.id)) }
-                if p.count == 1 { Button("Remember…") { remember(p[0]) } }
+                if p.count == 1 {
+                    Button("Remember…") { remember(p[0]) }
+                    if case let .ownedBy(app, _) = p[0].attribution { Button("Not \(app.name)") { controller.disown(p[0].id) } }
+                }
                 if !p.isEmpty {
                     Button("Dismiss") { ignore(p, forever: false) }
                     Button("Ignore Forever") { ignore(p, forever: true) }
@@ -850,6 +854,7 @@ struct BuiltinMenuItems: View {
 
     var body: some View {
         Button("Keep…", action: keep)
+        if row.category == "found", let app = row.owner { Button("Not \(app.name)") { controller.reject(found: row) } }
         if row.category != "found" {
             Button(shown ? "Hide" : "Show") { controller.setShown(row, !shown) }
             if shown {
@@ -1165,6 +1170,7 @@ struct FoundPage: View {
         let tag: String = b.menuPath.map { "Menu › " + $0 }
             ?? (c.found.first { BuiltinShortcut(found: $0).id == b.id }.map { e in
                 e.source == .system ? "Changed by you" : e.probable ? "Probably global" : e.anyApp ? "All apps" : e.scope == .global ? "Global" : "" } ?? "")
+        let guessed = b.isMenu ? nil : b.owner
         return HStack(spacing: 8) {
             Toggle(isOn: Binding(get: { Self.inList(b, c) }, set: { tick(b, $0) })) {
                 Text(b.title).lineLimit(1)
@@ -1176,6 +1182,13 @@ struct FoundPage: View {
             Text(kept ? "Kept" : tag).font(.callout).foregroundStyle(.secondary).lineLimit(1)
             UsageColumns(count: c.uses(of: b)?.count, lastUsed: c.uses(of: b)?.lastUsed, layout: .count, hidesZero: true)
             KeyCap(combo: b.combo).keycapColumn()
+        }
+        .contentShape(Rectangle())
+        .contextMenu {
+            if let guessed { Button("Not \(guessed.name)") { controller.reject(found: b) } }
+        }
+        .accessibilityActions {
+            if let guessed { Button("Not \(guessed.name)") { controller.reject(found: b) } }
         }
     }
 
@@ -1277,7 +1290,10 @@ struct StalePage: View {
         }
         .contextMenu(forSelectionType: RowID.self) { ids in
             let k = rows.filter { ids.contains(.kept($0.id)) }
-            if k.count == 1 { Button("Edit…") { model.sheet = .edit(k[0]) } }
+            if k.count == 1 {
+                Button("Edit…") { model.sheet = .edit(k[0]) }
+                OwnerMenuItems(controller: controller, kept: k[0])
+            }
             if !k.isEmpty { Button(k.count == 1 ? "Delete" : "Delete \(k.count) Shortcuts") { ShortcutsWindow.delete(k, controller) } }
         } primaryAction: { ids in
             if let k = rows.first(where: { ids.contains(.kept($0.id)) }) { model.sheet = .edit(k) }

@@ -43,6 +43,10 @@ public struct KeptShortcut: Codable, Identifiable, Hashable, Sendable {
     /// The app that provides this global hotkey (Wispr Flow's ⌥M), set by you: no scanner knows every app. Lists and
     /// the name popup show it in place of "Global"; matching and conflicts still treat the shortcut as global.
     public var owner: AppRef?
+    /// true: you were never asked for `owner` (command line without --owner, one-click Keep or Remember), so a clash
+    /// with one app may show as a guess. nil: your choice stands, "no app" included. Older files have no key: all of
+    /// theirs were saved by you, so they read as chosen.
+    public var ownerUnset: Bool?
 
     public init(id: UUID = UUID(), combo: KeyCombo, scope: Scope, note: String, useCount: Int = 0,
                 lastUsed: Date? = nil, created: Date = Date(), showNameWhenUsed: Bool? = nil, owner: AppRef? = nil) {
@@ -77,6 +81,7 @@ public struct KeptShortcut: Codable, Identifiable, Hashable, Sendable {
         created = try c.decodeIfPresent(Date.self, forKey: .created) ?? Date()
         showNameWhenUsed = try c.decodeIfPresent(Bool.self, forKey: .showNameWhenUsed)
         owner = try? c.decodeIfPresent(AppRef.self, forKey: .owner)  // a malformed owner drops, the entry stays
+        ownerUnset = try? c.decodeIfPresent(Bool.self, forKey: .ownerUnset)
     }
 }
 
@@ -91,6 +96,8 @@ public struct PendingShortcut: Codable, Identifiable, Hashable, Sendable {
     /// was pressed in. nil = `app` is only where it was pressed.
     public var owner: ShortcutSource?
     public var ownerNote: String?  // the owner's description, suggested when remembering
+    /// You said the guessed app doesn't own it ("Not NtfyBar"): it keeps no app and is never re-attributed.
+    public var disowned: Bool?
 
     public init(combo: KeyCombo, app: AppRef?, firstSeen: Date, lastSeen: Date, count: Int = 1,
                 owner: ShortcutSource? = nil, ownerNote: String? = nil) {
@@ -114,6 +121,7 @@ public struct PendingShortcut: Codable, Identifiable, Hashable, Sendable {
         let ownerName: String? = (try? c.decodeIfPresent(String.self, forKey: .owner)) ?? nil
         owner = ownerName.flatMap(ShortcutSource.init(rawValue:))
         ownerNote = try c.decodeIfPresent(String.self, forKey: .ownerNote)
+        disowned = try? c.decodeIfPresent(Bool.self, forKey: .disowned)
     }
 
     /// True when `app` owns the shortcut (scope Global); false when `app` is only where it was pressed.
@@ -211,6 +219,12 @@ public struct ExternalShortcut: Hashable, Sendable {
 
     /// The owner's name: the app, or the source ("macOS", "Services").
     public var ownerName: String { owner?.name ?? source.title }
+
+    /// Who it belongs to, as a stable key: the app's bundle id, else the source ("system").
+    public var ownerKey: String { owner?.bundleID ?? source.rawValue }
+
+    /// Ids in the ignored-clashes list: "this reading is wrong" (hides it everywhere) …
+    public var rejectedID: String { "not-\(combo.keyCode)-\(combo.modifiers.rawValue)-\(ownerKey)" }
 }
 
 /// What KeyCut knows beyond the four lists: built-in combos the user wants offered, and found rows already seen.

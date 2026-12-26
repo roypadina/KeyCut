@@ -43,7 +43,9 @@ public struct Registry: Equatable, Sendable {
             return .ignored
         }
         if known.isSilent(combo, in: app?.bundleID) { return .ignored }
-        if let index = pending.firstIndex(where: { $0.combo == combo && $0.app?.bundleID == target?.bundleID }) {
+        if let index = pending.firstIndex(where: {
+            $0.combo == combo && ($0.disowned == true || $0.app?.bundleID == target?.bundleID)
+        }) {
             pending[index].lastSeen = now
             pending[index].count += 1
         } else {
@@ -77,7 +79,7 @@ public struct Registry: Equatable, Sendable {
         var merged: [PendingShortcut] = []
         for var p in pending {
             if known.isSilent(p.combo, in: p.app?.bundleID) { continue }
-            if let owner = Self.globalOwner(of: p.combo, in: external) {
+            if p.disowned != true, let owner = Self.globalOwner(of: p.combo, in: external) {
                 p.app = owner.owner
                 p.owner = owner.source
                 p.ownerNote = owner.title
@@ -128,10 +130,21 @@ public struct Registry: Equatable, Sendable {
         pending.removeAll { $0.combo == combo && (scope == .global || $0.app?.bundleID == scope.bundleID) }
     }
 
-    /// The app a Global entry belongs to (nil: none). Ignored for an app's own entry.
-    public mutating func setOwner(_ id: UUID, _ owner: AppRef?) {
+    /// The app a Global entry belongs to (nil: none), as your choice; `unset`: you weren't asked (`ownerUnset`).
+    /// Ignored for an app's own entry.
+    public mutating func setOwner(_ id: UUID, _ owner: AppRef?, unset: Bool = false) {
         guard let i = kept.firstIndex(where: { $0.id == id }), kept[i].scope == .global else { return }
         kept[i].owner = owner
+        kept[i].ownerUnset = unset && owner == nil ? true : nil
+    }
+
+    /// "Not NtfyBar" on a waiting press: no app, and it stays that way.
+    public mutating func disown(_ pendingID: String) {
+        guard let i = pending.firstIndex(where: { $0.id == pendingID }) else { return }
+        pending[i].app = nil
+        pending[i].owner = nil
+        pending[i].ownerNote = nil
+        pending[i].disowned = true
     }
 
     /// The "show its name when I press it" option of one kept entry; off is stored as nil (older shape).

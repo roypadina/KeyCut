@@ -69,7 +69,8 @@ KeyCut works the other way round: it learns from what you press and keeps only w
   one a day as a gentle reminder (Settings › General). No notifications.
 - **Belongs to.** A Global shortcut another app provides (Wispr Flow's ⌥M) can name that app under **Belongs to** in
   the editor: it then lists under the app's icon and name, the app filter offers the app, and its name popup reads
-  "Wispr Flow: Start Notetaker". Search matches app names too: "hex" lists every Hex shortcut.
+  "Wispr Flow: Start Notetaker". Search matches app names too: "hex" lists every Hex shortcut. What you choose wins,
+  **No app** included. Right-click a row for **Belongs To**, **Not <app>** (on a guess) and **Ignore This Clash**.
 - **Quick list.** Your own global hotkey (no default; you record it in the Welcome window) or a click on the icon
   opens a search field, the new shortcuts, then your shortcuts in one list, **most used first**, each with its app's
   icon and name and, quietly beside its keys, how often you used it (Settings › General › Show usage counts). Rows read like a menu: what it does, then the keys. ↑/↓ move, Return edits or remembers.
@@ -100,8 +101,9 @@ KeyCut works the other way round: it learns from what you press and keeps only w
   target app. **New Shortcut…** records one by hand; **Edit…** changes keys, note or scope and keeps the use count.
 - **Duplicate warnings.** ⚠ when a kept shortcut clashes with another kept one, or with two other owners among
   macOS system shortcuts, [NtfyBar](https://github.com/roypadina/NtfyBar) topic hotkeys and
-  [MaccyPlus](https://github.com/roypadina/maccyplus) hotkeys and rule shortcuts. A kept entry that documents one
-  other app's own shortcut shows that app's name instead of a warning. Two global shortcuts on the same keys clash; a global one only *may shadow* an
+  [MaccyPlus](https://github.com/roypadina/maccyplus) hotkeys and rule shortcuts. A shortcut that belongs
+  to that app has no warning. Only one you were never asked about (a one-click Keep or Remember, or `keycut` without
+  `--owner`) shows a lone other app as a guess ("NtfyBar?"). Two global shortcuts on the same keys clash; a global one only *may shadow* an
   app's own (softer mark). Each source can be turned off in **Settings → Sources**.
 - **Layout-proof.** A shortcut is the physical key plus ⌃⌥⇧⌘, never the typed character, so Hebrew, English
   or any other layout gives the same entry. All four modifiers show as **Hyper** (Caps Lock as Hyper).

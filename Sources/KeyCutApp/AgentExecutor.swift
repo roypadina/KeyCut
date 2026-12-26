@@ -109,7 +109,9 @@ final class AgentExecutor {
             if let twin = kept().first(where: { $0.combo == combo && $0.scope == scope }) {
                 throw Problem(.failed, "\(combo.display) is already in your list for \(scope.title): \(twin.note) (\(short(twin)))")
             }
-            controller.addKept(combo, note: inv.option("name")!, scope: scope, showName: showName(inv) ?? false, owner: try owner(inv) ?? nil)
+            let chosen = try owner(inv)
+            controller.addKept(combo, note: inv.option("name")!, scope: scope, showName: showName(inv) ?? false,
+                               owner: chosen ?? nil, asked: chosen != nil)
             let k = kept().last { $0.combo == combo && $0.scope == scope }!
             return ("Added " + line(k), dict(k))
 
@@ -131,6 +133,22 @@ final class AgentExecutor {
             controller.deleteKept(k.id)
             return ("Removed " + line(k), dict(k))
 
+        case "shortcuts ignore-clash":
+            let k = try shortcut(inv.positionals[0], in: inv.option("in"))
+            let ids = controller.ignorableClashes(k).map { AppController.clashID(k, $0) }
+            guard !ids.isEmpty else { throw Problem(.notFound, "nothing else uses \(k.combo.display)") }
+            controller.setClashIgnored(k, true)
+            return ("Ignored. List it again with: " + ids.map { "keycut clashes unignore \($0)" }.joined(separator: "; "),
+                    ["ids": ids, "ignored": true])
+
+        case "review not-owner":
+            let p = try waiting(inv.positionals[0], in: inv.option("in"))
+            guard p.isOwned else { throw Problem(.failed, "\(p.combo.display) has no owner to remove") }
+            controller.disown(p.id)
+            guard let now = controller.registry.pending.first(where: { $0.combo == p.combo && $0.disowned == true })
+            else { throw Problem(.failed, "not changed") }
+            return ("No app: " + line(now), dict(now))
+
         case "review list":
             let rows = controller.registry.pending.sorted { $0.lastSeen > $1.lastSeen }
             return (rows.isEmpty ? "Nothing waits in Review." : rows.map(line).joined(separator: "\n"), rows.map(dict))
@@ -138,7 +156,12 @@ final class AgentExecutor {
         case "review remember":
             let p = try waiting(inv.positionals[0], in: inv.option("in"))
             let scope = try scopeArg(inv) ?? controller.defaultScope(for: p)
-            controller.remember(p.id, note: inv.option("name")!, scope: scope, showName: showName(inv) ?? false)
+            let chosen = try owner(inv)
+            if case .some(.some) = chosen, scope != .global {
+                throw AgentCLI.UsageError(description: "--owner is for Global shortcuts; this one works in \(scope.title)")
+            }
+            controller.remember(p.id, note: inv.option("name")!, scope: scope, showName: showName(inv) ?? false,
+                                owner: chosen ?? nil, asked: chosen != nil)
             guard let k = kept().last(where: { $0.combo == p.combo && $0.scope == scope }) else { throw Problem(.failed, "not kept") }
             return ("Kept " + line(k), dict(k))
 
@@ -544,14 +567,26 @@ final class AgentExecutor {
 
     private func line(_ k: KeptShortcut) -> String {
         let place = k.owner.map { "\($0.name) (global)" } ?? k.scope.title
-        let extra = [place, k.showsName ? "shows name" : nil, "\(k.useCount) use\(k.useCount == 1 ? "" : "s")"].compactMap { $0 }
+        let extra = [place, k.showsName ? "shows name" : nil, "\(k.useCount) use\(k.useCount == 1 ? "" : "s")",
+                     clashNote(k)].compactMap { $0 }
         return "\(short(k))  \(k.combo.display) (\(KeySyntax.text(k.combo)))  \(k.note.isEmpty ? "Untitled" : k.note)  [\(extra.joined(separator: ", "))]"
+    }
+
+    /// "NtfyBar also uses these keys" / "NtfyBar? (guess)"; nil when the row carries no mark.
+    private func clashNote(_ k: KeptShortcut) -> String? {
+        let found = controller.conflicts(for: k).filter { $0.source != nil }
+        let names = Set(found.compactMap(\.owner)).sorted().joined(separator: ", ")
+        switch ClashBadge(controller.conflicts(for: k), for: k) {
+        case .owner: return "\(names)? (guess)"
+        case .duplicate where !names.isEmpty: return "\(names) also uses these keys"
+        default: return nil
+        }
     }
 
     private func dict(_ k: KeptShortcut) -> [String: Any] {
         ["id": k.id.uuidString, "keys": KeySyntax.text(k.combo), "display": k.combo.display, "name": k.note,
          "where": k.scope.bundleID ?? "global", "app": k.listScope.title, "owner": k.owner?.bundleID ?? NSNull(),
-         "showName": k.showsName, "uses": k.useCount,
+         "showName": k.showsName, "uses": k.useCount, "clash": clashNote(k) ?? NSNull(),
          "lastUsed": k.lastUsed.map { ISO8601DateFormatter().string(from: $0) } ?? NSNull()]
     }
 

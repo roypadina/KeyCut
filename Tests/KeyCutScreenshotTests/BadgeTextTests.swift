@@ -20,10 +20,10 @@ final class BadgeTextTests: XCTestCase {
         let clash = Conflict(level: .conflict, title: "x", owner: "Raycast", item: "Search", otherScope: .global)
         let mine = Conflict(level: .conflict, title: "KeyCut: Other (Global)", item: "Other", otherScope: .global)
         XCTAssertEqual(DuplicateBadge.text([clash, mine], combo: keys, scope: .global),
-                       "Clashes with Raycast's global hotkey for “Search”: only one of them gets ⌃⌥⌘S\n"
+                       "Raycast also uses these keys\n"
                        + "Clashes with your entry “Other” (Global): only one of them works")
         let own = Conflict(level: .conflict, title: "NtfyBar: Copy latest (Global)", source: .ntfyBar, owner: "NtfyBar", item: "Copy latest",
                            otherScope: .global)
-        XCTAssertEqual(DuplicateBadge.text([own], combo: keys, scope: .global), "Owned by NtfyBar (global hotkey): “Copy latest”")
+        XCTAssertEqual(DuplicateBadge.text([own], combo: keys, scope: .global), "Guess: NtfyBar's global hotkey “Copy latest” uses these keys. Right-click to correct.")
     }
 }

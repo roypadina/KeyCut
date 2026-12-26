@@ -268,13 +268,21 @@ final class ClosureMenuItem: NSMenuItem {
 
 // MARK: - Duplicate badges (D1)
 
-/// What a kept row shows for its clashes. A clash with exactly one other app's own shortcut is that app's shortcut
-/// being documented, not a mistake: it shows the owner, neutral. ⚠ stays for kept-vs-kept and for two different owners.
+/// What a kept row shows for its clashes. ⚠ is a clash: two apps on the same keys. Only a row you were never asked
+/// about may show a lone other app as a guess at its owner (`init(_:for:)`).
 enum ClashBadge: Equatable {
     case none
-    case owner(ShortcutSource)
+    case owner(ShortcutSource)  // one other app on these keys: perhaps the entry just describes its shortcut
     case duplicate
     case shadowed
+
+    /// What one row shows: what you chose wins. The app the row already belongs to is no clash; anyone else is ⚠.
+    init(_ conflicts: [Conflict], for k: KeptShortcut) {
+        self.init(conflicts)
+        guard case .owner = self, k.ownerUnset != true || k.scope != .global,
+              let c = conflicts.first(where: { $0.level == .conflict }) else { return }
+        self = c.bundleID != nil && c.bundleID == k.listScope.bundleID ? .none : .duplicate
+    }
 
     init(_ conflicts: [Conflict]) {
         let hard = conflicts.filter { $0.level == .conflict }
@@ -289,21 +297,25 @@ enum ClashBadge: Equatable {
     }
 }
 
-/// ⚠ for a real clash, a softer ⓘ-style mark for "may be shadowed", the owner's icon + name for a documented one.
+/// ⚠ for a real clash, a softer ⓘ-style mark for "may be shadowed", a faded "NtfyBar?" for a guessed owner.
 struct DuplicateBadge: View {
     let conflicts: [Conflict]
     var combo: KeyCombo?
     var scope: Scope?
+    var kept: KeptShortcut?
+
+    private var badge: ClashBadge { kept.map { ClashBadge(conflicts, for: $0) } ?? ClashBadge(conflicts) }
 
     var body: some View {
         Group {
-            switch ClashBadge(conflicts) {
+            switch badge {
             case .none: EmptyView()
             case .owner:
                 HStack(spacing: 4) {
                     if let first = conflicts.first(where: { $0.level == .conflict }) { OwnerIcon(conflict: first, size: 12) }
-                    Text(Self.ownerName(conflicts)).font(.callout).foregroundStyle(.secondary).lineLimit(1)
+                    Text(Self.ownerName(conflicts) + "?").font(.callout.italic()).foregroundStyle(.secondary).lineLimit(1)
                 }
+                .opacity(0.7)  // a guess, not your answer
             case .duplicate:
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.warn).help(text)
             case .shadowed:
@@ -315,7 +327,7 @@ struct DuplicateBadge: View {
         .accessibilityLabel(text)
     }
 
-    var text: String { Self.text(conflicts, combo: combo, scope: scope) }
+    var text: String { Self.text(conflicts, combo: combo, scope: scope, badge: badge) }
 
     /// The owner as the conflict titles name it ("ChatGPT: Toggle launcher (Global)" → "ChatGPT").
     static func ownerName(_ conflicts: [Conflict]) -> String {
@@ -324,11 +336,14 @@ struct DuplicateBadge: View {
     }
 
     /// The tooltip and VoiceOver text: one sentence per clash, saying who uses the keys, for what and where.
-    static func text(_ conflicts: [Conflict], combo: KeyCombo? = nil, scope: Scope? = nil) -> String {
+    static func text(_ conflicts: [Conflict], combo: KeyCombo? = nil, scope: Scope? = nil, badge: ClashBadge? = nil) -> String {
         let keys = combo?.display ?? "these keys"
-        if case .owner = ClashBadge(conflicts), let c = conflicts.first(where: { $0.level == .conflict }) {
+        let badge = badge ?? ClashBadge(conflicts)
+        if badge == .none { return "" }
+        if case .owner = badge, let c = conflicts.first(where: { $0.level == .conflict }) {
             let kind = c.otherScope == .global ? "global hotkey" : "shortcut"
-            return "Owned by \(ownerName(conflicts)) (\(kind))" + (c.item.map { ": “\($0)”" } ?? "")
+            return "Guess: \(ownerName(conflicts))'s \(kind)" + (c.item.map { " “\($0)”" } ?? "")
+                + " uses these keys. Right-click to correct."
         }
         return conflicts.map { sentence($0, keys: keys, scope: scope) }.joined(separator: "\n")
     }
@@ -349,7 +364,7 @@ struct DuplicateBadge: View {
         case (.mayBeShadowed, _, _):
             return "May not work: \(owner) uses \(keys)\(what)"
         case (.conflict, .global, _):
-            return "Clashes with \(owner)'s global hotkey\(what): only one of them gets \(keys)"
+            return "\(owner) also uses these keys"
         case (.conflict, _, _):
             return "Clashes with \(owner)\(what) in the same app: only one of them works"
         }

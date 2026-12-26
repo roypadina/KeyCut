@@ -292,14 +292,16 @@ enum Attribution: Equatable {
     case ownedBy(AppRef, ShortcutSource)
     case macOS
     case unknown
+    case noApp  // you said it isn't the guessed app's
 
     /// Row text: "in Ghostex", "NtfyBar's shortcut", "macOS shortcut", "in an unnamed app".
     var text: String {
         switch self {
         case let .pressedIn(app): "in \(app.name)"
-        case let .ownedBy(app, _): "\(app.name)'s shortcut"
+        case let .ownedBy(app, _): "\(app.name)'s shortcut?"  // read from its settings: a guess
         case .macOS: "macOS shortcut"
         case .unknown: "in an unnamed app"
+        case .noApp: "No app"
         }
     }
 
@@ -307,7 +309,7 @@ enum Attribution: Equatable {
         switch self {
         case let .pressedIn(app), let .ownedBy(app, _): .app(app.bundleID)
         case .macOS: .macOS
-        case .unknown: .unknown
+        case .unknown, .noApp: .unknown
         }
     }
 }
@@ -315,7 +317,8 @@ enum Attribution: Equatable {
 extension PendingShortcut {
     /// For owned items `app` is the owner (the pressed-in app is gone), so the copy names the owner only.
     var attribution: Attribution {
-        switch (owner, app) {
+        if disowned == true { return .noApp }
+        return switch (owner, app) {
         case (.system?, _): .macOS
         case let (owner?, app?): .ownedBy(app, owner)
         case (nil, let app?): .pressedIn(app)

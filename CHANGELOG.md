@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Correct a shortcut's app: right-click a row for **Belongs To**, **Not <app>** and **Ignore This Clash** (the editor has the last two too); Review and On This Mac have **Not <app>**. Each can be undone. `keycut shortcuts ignore-clash` and `keycut review not-owner` do the same.
+
+### Fixed
+- A Global shortcut you saved with **No app** no longer shows another app's icon and name because that app uses the same keys. It now shows a warning mark: "NtfyBar also uses these keys". A guess appears only for a shortcut you were never asked about, and is written as one ("NtfyBar?").
+
 ## [0.1.3] - 2026-12-25
 
 ### Fixed

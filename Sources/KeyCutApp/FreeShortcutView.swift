@@ -444,6 +444,24 @@ struct ShortcutEditorView: View {
                     } label: { Text(" ") }
                     .accessibilityElement(children: .combine)
                 }
+                // Fixes act on the saved entry, so only while the keys and place are still its own.
+                if let saved = controller.registry.kept.first(where: { $0.id == editing }),
+                   saved.combo == combo, saved.scope == scope {
+                    let fixes = controller.clashFixes(saved)
+                    if !fixes.isEmpty {
+                        LabeledContent {
+                            HStack {
+                                ForEach(fixes) { fix in
+                                    Button(fix.title) {
+                                        fix.run()
+                                        owner = controller.registry.kept.first { $0.id == editing }?.owner
+                                    }
+                                    .help("Applies now; Edit > Undo brings it back")
+                                }
+                            }
+                        } label: { Text(" ") }
+                    }
+                }
             }
             .formStyle(.columns)
             HStack {

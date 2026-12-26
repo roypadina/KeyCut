@@ -88,7 +88,7 @@ final class PanelModelTests: XCTestCase {
         let unknown = PendingShortcut(combo: combo(32), app: nil, firstSeen: now, lastSeen: now)
         XCTAssertEqual(pressed.attribution, .pressedIn(ghostex))
         XCTAssertEqual(pressed.attribution.text, "in Ghostex")
-        XCTAssertEqual(ntfy.attribution.text, "NtfyBar's shortcut")
+        XCTAssertEqual(ntfy.attribution.text, "NtfyBar's shortcut?")
         XCTAssertEqual(mac.attribution, .macOS)
         XCTAssertEqual(mac.attribution.text, "macOS shortcut")
         XCTAssertEqual(unknown.attribution, .unknown)

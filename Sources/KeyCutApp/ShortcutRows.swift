@@ -62,7 +62,7 @@ struct ShortcutRow: View {
         .help(helpText)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(([kept.note.isEmpty ? "Untitled" : kept.note, showsAppName ? kept.listScope.title : "", kept.combo.spoken]
-            + [DuplicateBadge.text(conflicts, combo: kept.combo, scope: kept.scope), kept.showsName ? "shows its name when pressed" : "",
+            + [DuplicateBadge.text(conflicts, combo: kept.combo, scope: kept.scope, badge: ClashBadge(conflicts, for: kept)), kept.showsName ? "shows its name when pressed" : "",
                usage == .none ? "" : UsageColumns.spoken(kept.useCount, kept.lastUsed)]
                 .filter { !$0.isEmpty })
             .joined(separator: ", "))
@@ -83,7 +83,7 @@ struct ShortcutRow: View {
                     .help("Shows its name when you press it")
                     .accessibilityHidden(true)  // in the row's label
             }
-            DuplicateBadge(conflicts: conflicts, combo: kept.combo, scope: kept.scope)
+            DuplicateBadge(conflicts: conflicts, combo: kept.combo, scope: kept.scope, kept: kept)
             if let detail { Text(detail).font(.callout).foregroundStyle(.secondary).lineLimit(1) }
             UsageColumns(count: kept.useCount, lastUsed: kept.lastUsed, layout: usage, hidesZero: hidesZero)
             KeyCap(combo: kept.combo).keycapColumn()

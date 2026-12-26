@@ -298,13 +298,16 @@ final class AppController: ObservableObject {
         }, preferences.windowHotkey.map {
             ExternalShortcut(combo: $0, scope: .global, title: Self.windowTitle, source: .keyCut)
         }].compactMap { $0 }
-        return own + allSourceRows.filter { !$0.anyApp }
+        return own + allSourceRows.filter { !$0.anyApp && !isRejected($0) }
     }
+
+    /// A reading you said is wrong ("Not NtfyBar" on On This Mac).
+    private func isRejected(_ e: ExternalShortcut) -> Bool { menuCache.dismissedClashes.contains(e.rejectedID) }
 
     private var allSourceRows: [ExternalShortcut] { ShortcutSource.allCases.flatMap { sources[$0]?.shortcuts ?? [] } }
 
     /// Shortcuts the user set up that KeyCut can read (tier F): offered when pressed, listed under On This Mac.
-    var found: [ExternalShortcut] { allSourceRows.filter { !$0.factory && $0.source != .keyCut } }
+    var found: [ExternalShortcut] { allSourceRows.filter { !$0.factory && $0.source != .keyCut && !isRejected($0) } }
 
     /// The catalogue rows that apply on this Mac: every any-app and global row, app rows of installed apps.
     /// Cached: the lists read it on every keystroke; LaunchServices answers `isInstalled` once per rebuild.
@@ -483,6 +486,7 @@ final class AppController: ObservableObject {
     func keep(_ row: BuiltinShortcut) {
         let before = registry.pending
         let k = registry.add(row.combo, note: row.title, scope: row.keepScope, at: Date())
+        registry.setOwner(k.id, nil, unset: true)
         save(kept: true, pending: true)
         let removed = dropped(since: before)
         registerUndo("Keep Shortcut") { $0.unkeep(k.id, restoring: removed, name: "Keep Shortcut") }
@@ -677,8 +681,63 @@ final class AppController: ObservableObject {
         try? store.known.save(knownState)
     }
 
+    /// The row's clashes, minus the ones you chose to ignore.
     func conflicts(for k: KeptShortcut) -> [Conflict] {
+        allConflicts(for: k).filter { c in
+            c.source == nil || !menuCache.dismissedClashes.contains(Self.clashID(k, c))
+        }
+    }
+
+    func allConflicts(for k: KeptShortcut) -> [Conflict] {
         ConflictEngine.conflicts(for: k, kept: registry.kept, external: external)
+    }
+
+    /// The ignored-clashes id of one row clash; other keys or another app is another clash.
+    static func clashID(_ k: KeptShortcut, _ c: Conflict) -> String {
+        "row-\(k.id.uuidString)-\(k.combo.keyCode)-\(k.combo.modifiers.rawValue)-\(c.bundleID ?? c.source?.rawValue ?? "")"
+    }
+
+    /// Other apps' and macOS's clashes on a row, ignored or not: what "Ignore This Clash" acts on.
+    func ignorableClashes(_ k: KeptShortcut) -> [Conflict] { allConflicts(for: k).filter { $0.source != nil } }
+
+    func isClashIgnored(_ k: KeptShortcut) -> Bool {
+        let all = ignorableClashes(k)
+        return !all.isEmpty && all.allSatisfy { menuCache.dismissedClashes.contains(Self.clashID(k, $0)) }
+    }
+
+    /// Ignore (or list again) every outside clash of a row, as one Undo step.
+    func setClashIgnored(_ k: KeptShortcut, _ on: Bool) {
+        let ids = Set(ignorableClashes(k).map { Self.clashID(k, $0) })
+            .filter { menuCache.dismissedClashes.contains($0) != on }.sorted()
+        undoGroup(on ? "Ignore Clash" : "Show Clash", count: ids.count) {
+            ids.forEach { on ? dismissClash($0) : restoreClash($0) }
+        }
+    }
+
+    /// Belongs to, from a row menu or the editor; nil is "no app". Your choice from now on (undoable).
+    func chooseOwner(_ id: UUID, _ owner: AppRef?) {
+        guard let k = registry.kept.first(where: { $0.id == id }), k.scope == .global else { return }
+        updateKept(id, combo: k.combo, note: k.note, scope: k.scope, owner: .some(owner))
+    }
+
+    /// "Not NtfyBar" on a waiting press.
+    func disown(_ pendingID: String) {
+        guard let p = registry.pending.first(where: { $0.id == pendingID }) else { return }
+        let before = registry.pending
+        registry.disown(pendingID)
+        save(pending: true)
+        registerUndo("Change App") { $0.restorePending(before, redo: p.id) }
+    }
+
+    private func restorePending(_ old: [PendingShortcut], redo id: String) {
+        registry.pending = old
+        save(pending: true)
+        registerUndo("Change App") { $0.disown(id) }
+    }
+
+    /// "Not NtfyBar" on an On This Mac row: the reading leaves every list and badge (undoable).
+    func reject(found row: BuiltinShortcut) {
+        for e in found where BuiltinShortcut(found: e).id == row.id { dismissClash(e.rejectedID) }
     }
 
     static let quickListTitle = "Open quick list", windowTitle = "Open Shortcuts window"
@@ -735,11 +794,14 @@ final class AppController: ObservableObject {
         before.filter { p in !registry.pending.contains { $0.id == p.id } }
     }
 
-    func remember(_ pendingID: String, note: String, scope: Scope, showName: Bool = false, owner: AppRef? = nil) {
+    /// `asked`: "Belongs to" was in front of you, so `owner` (nil included) is your choice.
+    func remember(_ pendingID: String, note: String, scope: Scope, showName: Bool = false, owner: AppRef? = nil,
+                  asked: Bool = true) {
+        let unset = !asked && registry.pending.first(where: { $0.id == pendingID })?.disowned != true
         let before = registry.pending
         guard let k = registry.remember(pendingID, note: note, scope: scope, at: Date()) else { return }
         if showName { registry.setShowName(k.id, true) }
-        registry.setOwner(k.id, owner)
+        registry.setOwner(k.id, owner, unset: unset)
         save(kept: true, pending: true)
         let removed = dropped(since: before)
         registerUndo("Remember Shortcut") { $0.unkeep(k.id, restoring: removed, name: "Remember Shortcut") }
@@ -762,29 +824,31 @@ final class AppController: ObservableObject {
         registerUndo(name) { $0.unkeep(k.id, restoring: removed, name: name) }
     }
 
-    func addKept(_ combo: KeyCombo, note: String, scope: Scope, showName: Bool = false, owner: AppRef? = nil) {
+    func addKept(_ combo: KeyCombo, note: String, scope: Scope, showName: Bool = false, owner: AppRef? = nil,
+                 asked: Bool = true) {
         let before = registry.pending
         let k = registry.add(combo, note: note, scope: scope, at: Date())
         if showName { registry.setShowName(k.id, true) }
-        registry.setOwner(k.id, owner)
+        registry.setOwner(k.id, owner, unset: !asked)
         save(kept: true, pending: true)
         let removed = dropped(since: before)
         registerUndo("Add Shortcut") { $0.unkeep(k.id, restoring: removed, name: "Add Shortcut") }  // as Keep: one Undo
     }
 
     /// `owner`: nil leaves it as it is; `.some(nil)` clears it (it also goes when the scope stops being Global).
-    func updateKept(_ id: UUID, combo: KeyCombo, note: String, scope: Scope, showName: Bool? = nil, owner: AppRef?? = nil) {
+    func updateKept(_ id: UUID, combo: KeyCombo, note: String, scope: Scope, showName: Bool? = nil, owner: AppRef?? = nil,
+                    ownerUnset: Bool = false) {
         guard let old = registry.kept.first(where: { $0.id == id }) else { return }
         let before = registry.pending
         registry.update(id, combo: combo, note: note, scope: scope)
         if let showName { registry.setShowName(id, showName) }
-        if let owner { registry.setOwner(id, owner) }
+        if let owner { registry.setOwner(id, owner, unset: ownerUnset) }
         save(kept: true, pending: true)
         let removed = dropped(since: before)
         registerUndo("Edit Shortcut") { c in
             removed.forEach(c.mergePending)
             c.updateKept(id, combo: old.combo, note: old.note, scope: old.scope, showName: old.showsName,
-                         owner: .some(old.owner))  // registers the redo
+                         owner: .some(old.owner), ownerUnset: old.ownerUnset == true)  // registers the redo
         }
     }
 

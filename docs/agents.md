@@ -67,7 +67,9 @@ keycut shortcuts list --search notetaker --json
 
 `keycut shortcuts add --keys <keys> --name <text> (--app <app> | --global [--owner <app>]) [--show-name on|off]` — add
 one. `--owner` names the app a Global shortcut belongs to (it then lists under that app, and its name popup reads
-"Wispr Flow: Start Notetaker"). `--show-name on` pops its name up each time it is pressed.
+"Wispr Flow: Start Notetaker"). `--owner none` says it belongs to no app; leave `--owner` out and, when exactly one
+other app uses the same keys, the list may show that app as a guess ("NtfyBar?"). `--show-name on` pops its name up
+each time it is pressed.
 
 ```sh
 keycut shortcuts add --keys opt+m --name "Start Notetaker" --global --owner "Wispr Flow" --show-name on
@@ -88,6 +90,13 @@ keycut shortcuts edit 3F2A9C1B --keys ctrl+opt+m --show-name off
 keycut shortcuts edit opt+m --owner "Wispr Flow" --name "Start Notetaker"
 ```
 
+`keycut shortcuts ignore-clash <shortcut> [--in <app>|global]` — another app or macOS uses the same keys and you don't
+want the mark: hides it (`keycut clashes unignore <id>` lists it again).
+
+```sh
+keycut shortcuts ignore-clash hyper+c
+```
+
 `keycut shortcuts remove <shortcut> [--in <app>|global]` — remove it from your list.
 
 ```sh
@@ -98,10 +107,17 @@ keycut shortcuts remove cmd+shift+s --in Safari
 
 `keycut review list` — shortcuts KeyCut saw that wait for a decision.
 
-`keycut review remember <waiting> --name <text> [--app <app> | --global] [--show-name on|off]` — keep it.
+`keycut review remember <waiting> --name <text> [--app <app> | --global [--owner <app>|none]] [--show-name on|off]` —
+keep it.
 
 ```sh
 keycut review remember hyper+u --name "Open Ghostex" --global
+```
+
+`keycut review not-owner <waiting> [--in <app>]` — the app it is put under doesn't own it: it keeps waiting with no app.
+
+```sh
+keycut review not-owner hyper+c
 ```
 
 `keycut review dismiss <waiting> [--in <app>]` — ask again the next time it is pressed.

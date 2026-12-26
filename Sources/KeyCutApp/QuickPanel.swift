@@ -644,6 +644,9 @@ struct PanelView: View {
         let menu = NewShortcutRow.ignoreMenu(p) { ignore(p, forever: $0) }
         menu.insertItem(ClosureMenuItem("Remember…") { startRemember(p) }, at: 0)
         menu.insertItem(.separator(), at: 1)
+        if case let .ownedBy(app, _) = p.attribution {
+            menu.insertItem(ClosureMenuItem("Not \(app.name)") { act("Removed \(app.name)") { controller.disown(p.id) } }, at: 1)
+        }
         return menu
     }
 
@@ -672,7 +675,10 @@ struct PanelView: View {
     private func builtinMenu(_ b: BuiltinShortcut, hidden: Bool) -> NSMenu {
         let menu = NSMenu()
         menu.addItem(ClosureMenuItem("Keep…") { keep(b) })
-        guard b.category != "found" else { return menu }
+        guard b.category != "found" else {
+            if let app = b.owner { menu.addItem(ClosureMenuItem("Not \(app.name)") { act("Removed \(app.name)") { controller.reject(found: b) } }) }
+            return menu
+        }
         menu.addItem(ClosureMenuItem(hidden ? "Show" : "Hide") { controller.setShown(b, hidden) })
         if !hidden, b.category != "found" {
             menu.addItem(ClosureMenuItem("Hide All of \(b.categoryName)") { controller.setShown(category: b.category, false) })
@@ -698,6 +704,15 @@ struct PanelView: View {
         let menu = NSMenu()
         menu.addItem(ClosureMenuItem("Edit…") { edit(k) })
         menu.addItem(ClosureMenuItem("Show Name When Used", checked: k.showsName) { controller.setShowName(k.id, !k.showsName) })
+        let fixes = controller.clashFixes(k), choices = controller.ownerChoices(k)
+        for fix in fixes { menu.addItem(ClosureMenuItem(fix.title) { act(fix.title, fix.run) }) }
+        if !choices.isEmpty {
+            let sub = NSMenu()
+            for c in choices { sub.addItem(ClosureMenuItem(c.title, checked: c.checked) { act("Changed app", c.run) }) }
+            let item = NSMenuItem(title: "Belongs To", action: nil, keyEquivalent: "")
+            item.submenu = sub
+            menu.addItem(item)
+        }
         menu.addItem(ClosureMenuItem("Delete") { delete(k) })
         return menu
     }
@@ -808,7 +823,7 @@ private struct RememberInline: View {
     }
 
     private func save() {
-        controller.remember(pending.id, note: state.draftNote, scope: state.draftScope)
+        controller.remember(pending.id, note: state.draftNote, scope: state.draftScope, asked: false)
         state.undoText = "Remembered \(pending.combo.display)"
         state.editingID = nil
         state.draftNote = ""
@@ -825,7 +840,7 @@ private struct RememberInline: View {
         menu.addItem(.separator())
         if let app = pending.app {
             let first = pick(.app(app))
-            first.title += pending.isOwned ? " — owner" : " — pressed here"  // NSMenuItem.subtitle is 14.4+
+            first.title += pending.isOwned ? " — owner?" : " — pressed here"  // NSMenuItem.subtitle is 14.4+
             menu.addItem(first)
         }
         for app in controller.knownApps where app.bundleID != pending.app?.bundleID { menu.addItem(pick(.app(app))) }
