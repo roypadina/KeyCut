@@ -50,10 +50,14 @@ enum GuideApp {
 
     /// What's New pages, one per feature worth showing after an update. Everything in 0.1.0 is in the tour.
     static let news: [GuidePage] = [
-        GuidePage(news: "fixes", introduced: "0.1.2", updated: "0.1.3", changed: "Lists the fixes in this update",
+        GuidePage(news: "owner", introduced: "0.2.0",
+                  title: "Correct a shortcut's app",
+                  text: "Right-click a row. Belongs To picks the app behind a Global shortcut, Not NtfyBar drops a wrong guess, and Ignore This Clash hides a warning you don't need. You can undo each one.",
+                  picture: "A shortcut row guessed as NtfyBar's, with its right-click menu: Not NtfyBar, Ignore This Clash and Belongs To.", art: .owner),
+        GuidePage(news: "fixes", introduced: "0.1.2", updated: "0.2.0", changed: "Lists the fixes in this update",
                   title: "Fixes in this update",
-                  text: "Maintenance release: small internal fixes, nothing changes in how you use the app.",
-                  picture: "The menu bar with KeyCut's icon and its dot, over the quick list.", art: .menuBar)
+                  text: "A Global shortcut saved with No app no longer shows another app's icon just because that app uses the same keys. It shows a warning instead, such as \"NtfyBar also uses these keys\".",
+                  picture: "Two shortcut rows: one saved with No app carries a warning mark, the other a guess at its app.", art: .fixed)
     ]
 
     /// Pilot builds before the kit kept the guide in guide.json: a "seen" there carries over once, then the file goes.
@@ -72,7 +76,7 @@ enum GuideApp {
 }
 
 /// One picture per page; a What's New page adds its case here and its view in `GuidePicture`.
-enum GuideArt: CaseIterable { case menuBar, newItems, window, find, scan, yours }
+enum GuideArt: CaseIterable { case menuBar, newItems, window, find, scan, yours, owner, fixed }
 
 /// One page's picture: KeyCut's own rows and keycaps with made-up, fixed entries (stable renders).
 struct GuidePicture: View {
@@ -102,6 +106,41 @@ struct GuidePicture: View {
         case .find: find
         case .scan: scan
         case .yours: yours
+        case .owner: owner
+        case .fixed: fixed
+        }
+    }
+
+    /// A Global entry on NtfyBar's keys: asked about (saved with No App) it warns, never asked it reads as a guess.
+    private func ntfyRow(_ note: String, noApp: Bool) -> some View {
+        var k = KeptShortcut(combo: Self.k("hyper+c"), scope: .global, note: note)
+        k.ownerUnset = noApp ? nil : true
+        let other = ExternalShortcut(combo: k.combo, scope: .global, title: "Copy latest", source: .ntfyBar)
+        return ShortcutRow(kept: k, conflicts: ConflictEngine.conflicts(combo: k.combo, scope: k.scope, kept: [], external: [other]),
+                           indent: 12, showsAppName: true)
+    }
+
+    private var owner: some View {
+        VStack(alignment: .trailing, spacing: 6) {
+            card(width: 440) { ntfyRow("Copy the login code", noApp: false) }
+            card(width: 220) {  // drawn: a real context menu can't be rendered offscreen
+                ForEach(["Edit…", "Show Name When Used", "Not NtfyBar", "Ignore This Clash", "Belongs To", "Delete"], id: \.self) { title in
+                    HStack {
+                        Text(title).font(.system(size: 13))
+                        Spacer()
+                        if title == "Belongs To" { Image(systemName: "chevron.right").foregroundStyle(.secondary) }
+                    }
+                    .padding(.horizontal, 12).padding(.vertical, 3)
+                }
+            }
+            .padding(.trailing, 40)
+        }
+    }
+
+    private var fixed: some View {
+        card(width: 440) {
+            ntfyRow("Copy the login code", noApp: true)
+            ntfyRow("Paste the last link", noApp: false)
         }
     }
 

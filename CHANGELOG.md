@@ -7,16 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-- A new look for the quick list, the Shortcuts window, Find a Free Shortcut, the shortcut sheet and the name popup: colours, cards, buttons and clash marks now come from the shared [PadinaDesignSystem](https://github.com/roypadina/PadinaDesignSystem). Everything works as before.
-- Settings has a sidebar of pages, and Settings, Welcome and About use the shared look. KeyCut now shows macOS's current switches, buttons and menus in all its windows. Same settings, same words.
+## [0.2.0] - 2026-12-27
 
 ### Added
-- Correct a shortcut's app: right-click a row for **Belongs To**, **Not <app>** and **Ignore This Clash** (the editor has the last two too); Review and On This Mac have **Not <app>**. Each can be undone. `keycut shortcuts ignore-clash` and `keycut review not-owner` do the same.
+- **Correct a shortcut's app.** Right-click a row for **Belongs To**, **Not <app>** and **Ignore This Clash**. Each can be undone. In the command line: `keycut shortcuts ignore-clash` and `keycut review not-owner`.
+
+### Changed
+- **A new look** for the quick list, the windows and the name popup. Settings has a sidebar of pages. Everything works as before.
 
 ### Fixed
-- The Guide and What's New windows use the app's own colours again.
-- A Global shortcut you saved with **No app** no longer shows another app's icon and name because that app uses the same keys. It now shows a warning mark: "NtfyBar also uses these keys". A guess appears only for a shortcut you were never asked about, and is written as one ("NtfyBar?").
+- A Global shortcut saved with **No app** no longer shows another app's icon because that app uses the same keys. It shows a warning instead, such as "NtfyBar also uses these keys".
 
 ## [0.1.3] - 2026-12-25
 
