@@ -723,16 +723,22 @@ final class AppController: ObservableObject {
     /// "Not NtfyBar" on a waiting press.
     func disown(_ pendingID: String) {
         guard let p = registry.pending.first(where: { $0.id == pendingID }) else { return }
-        let before = registry.pending
         registry.disown(pendingID)
         save(pending: true)
-        registerUndo("Change App") { $0.restorePending(before, redo: p.id) }
+        registerUndo("Change App") { $0.reown(p) }
     }
 
-    private func restorePending(_ old: [PendingShortcut], redo id: String) {
-        registry.pending = old
+    /// Undo of `disown`: only that row goes back, with the presses it counted meanwhile.
+    private func reown(_ old: PendingShortcut) {
+        var row = old
+        if let i = registry.pending.firstIndex(where: { $0.combo == old.combo && $0.disowned == true }) {
+            let now = registry.pending.remove(at: i)
+            row.count = now.count
+            row.lastSeen = now.lastSeen
+        }
+        mergePending(row)
         save(pending: true)
-        registerUndo("Change App") { $0.disown(id) }
+        registerUndo("Change App") { $0.disown(old.id) }
     }
 
     /// "Not NtfyBar" on an On This Mac row: the reading leaves every list and badge (undoable).

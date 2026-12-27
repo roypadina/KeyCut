@@ -99,10 +99,10 @@ KeyCut works the other way round: it learns from what you press and keeps only w
   are plain; taken ones carry their owner's icon, and may-be-shadowed and standard keys are marked too. Type what
   it's for ("clipboard") and its free letters come first. **Use Hyper+L…** keeps one before you assign it in the
   target app. **New Shortcut…** records one by hand; **Edit…** changes keys, note or scope and keeps the use count.
-- **Duplicate warnings.** ⚠ when a kept shortcut clashes with another kept one, or with two other owners among
+- **Duplicate warnings.** ⚠ when a kept shortcut clashes with another kept one, or with another owner among
   macOS system shortcuts, [NtfyBar](https://github.com/roypadina/NtfyBar) topic hotkeys and
   [MaccyPlus](https://github.com/roypadina/maccyplus) hotkeys and rule shortcuts. A shortcut that belongs
-  to that app has no warning. Only one you were never asked about (a one-click Keep or Remember, or `keycut` without
+  to the app on the same keys has no warning. Only one you were never asked about (a one-click Keep or Remember, or `keycut` without
   `--owner`) shows a lone other app as a guess ("NtfyBar?"). Two global shortcuts on the same keys clash; a global one only *may shadow* an
   app's own (softer mark). Each source can be turned off in **Settings → Sources**.
 - **Layout-proof.** A shortcut is the physical key plus ⌃⌥⇧⌘, never the typed character, so Hebrew, English

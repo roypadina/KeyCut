@@ -100,8 +100,17 @@ final class OwnerFixTests: XCTestCase {
         c.registry.observe(keys, in: Fixture.safari, at: Date(), ownHotkey: nil, external: c.external)
         XCTAssertEqual(c.registry.pending.count, 1, "the next press counts on the same row")
         XCTAssertEqual(c.registry.pending[0].count, 2)
+        let other = PendingShortcut(combo: KeyCombo(keyCode: 0, modifiers: [.command, .option]), app: Fixture.safari,
+                                    firstSeen: Date(), lastSeen: Date())
+        c.registry.pending.append(other)
         c.undoManager.undo()
-        XCTAssertEqual(c.registry.pending[0].app, ntfy)
+        XCTAssertEqual(c.registry.pending.count, 2, "a press queued since then stays")
+        let row = c.registry.pending.first { $0.combo == keys }
+        XCTAssertEqual(row?.app, ntfy)
+        XCTAssertEqual(row?.count, 2, "presses counted since then stay")
+        c.undoManager.redo()
+        XCTAssertEqual(c.registry.pending.first { $0.combo == keys }?.disowned, true)
+        XCTAssertEqual(c.registry.pending.count, 2)
     }
 
     func test_onThisMac_notNtfyBar_dropsTheReading_andUndoes() {
