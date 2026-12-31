@@ -54,7 +54,7 @@ enum GuideApp {
                   title: "Correct a shortcut's app",
                   text: "Right-click a row. Belongs To picks the app behind a Global shortcut, Not NtfyBar drops a wrong guess, and Ignore This Clash hides a warning you don't need. You can undo each one.",
                   picture: "A shortcut row guessed as NtfyBar's, with its right-click menu: Not NtfyBar, Ignore This Clash and Belongs To.", art: .owner),
-        GuidePage(news: "update-choice", introduced: "NEXT",
+        GuidePage(news: "update-choice", introduced: "0.3.0",
                   title: "Choose when to hear about updates",
                   text: "In Settings › General › Updates, choose when a pop-up tells you about a new version: when it is out, once a week or never. Settings and the menu always show it. Drag the pop-up to move it, or choose Later to see it tomorrow or in a week.",
                   picture: "The Updates settings with Once a week selected and a new version ready.", art: .updates),
