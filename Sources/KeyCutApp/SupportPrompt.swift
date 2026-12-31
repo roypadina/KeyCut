@@ -143,7 +143,7 @@ final class SupportPrompt {
 /// VoiceOver users get the same three actions in the status menu instead.
 @MainActor
 enum SupportPanel {
-    private static var panel: NSPanel?
+    private static var panel: TopRightCardPanel?
     private static var onAnswer: ((SupportPromptState.Answer) -> Void)?
     /// Transparent room around the card: shadow on top/right, coffee burst on left/bottom.
     static let insets = EdgeInsets(top: 12, leading: 48, bottom: 48, trailing: 12)
@@ -157,7 +157,7 @@ enum SupportPanel {
         guard let screen = NSScreen.screens.first(where: { $0.frame.contains(location) }) ?? NSScreen.main else {
             return
         }
-        let p = NSPanel(contentRect: .zero, styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: false)
+        let p = TopRightCardPanel(contentRect: .zero, styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: false)
         p.isReleasedWhenClosed = false  // Swift owns it via `panel`
         p.isFloatingPanel = true
         p.level = .floating  // above apps; opening the quick list closes the card anyway (interrupt)
@@ -168,17 +168,17 @@ enum SupportPanel {
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
         let host = NSHostingView(rootView: SupportPromptView(stats: stats))
         p.contentView = host
-        let size = host.fittingSize
-        let visible = screen.visibleFrame  // card lands 12pt in from the top-right corner (= the insets)
-        p.setFrame(NSRect(x: visible.maxX - size.width, y: visible.maxY - size.height,
-                          width: size.width, height: size.height), display: false)
+        p.place(on: screen, size: host.fittingSize, insets: insets)
         p.orderFrontRegardless()
         panel = p
         self.onAnswer = onAnswer
         Task { @MainActor in  // unanswered 5 min, 2 min without input (walked off) or a call started: fades as "Ask me in 2 weeks"
-            for _ in 0..<20 {
+            var ticks = 0
+            while ticks < 20 {
                 try? await Task.sleep(for: .seconds(15))
                 guard panel === p else { return }
+                guard p.popupMove?.isDragging != true else { continue }
+                ticks += 1
                 if SupportPrompt.idleSeconds() > 120 || SupportPrompt.micInUse() { break }
             }
             if panel === p { interrupt() }
@@ -204,6 +204,7 @@ enum SupportPanel {
     static func close() {
         guard let p = panel else { return }
         panel = nil
+        p.popupMove?.detach()
         onAnswer = nil
         NSAnimationContext.runAnimationGroup({ ctx in
             ctx.duration = 0.15

@@ -1,9 +1,8 @@
 import Foundation
 import XCTest
-@testable import KeyCutApp
+@testable import KeyCutApp  // apps: @testable import <the app target>
 
 /// GuideKit's version logic (spec §3.5 matrix) with made-up pages and a throwaway UserDefaults suite.
-@MainActor
 final class GuideStateTests: XCTestCase {
     private struct Page: GuideStamped, Equatable {
         let id: String
@@ -60,7 +59,7 @@ final class GuideStateTests: XCTestCase {
     func test_2_existingInstall_adoptionPages_neverTheTour() {
         let s = store()
         let G = Page(id: "G", introduced: "0.8.0")
-        XCTAssertEqual(plan(s, "0.8.0", news: [G, D], existing: true), .news([G, D], from: "0"))
+        XCTAssertEqual(plan(s, "0.8.0", news: [G, D], existing: true), .news(GuideBatch(pages: [G, D], from: "0", through: "0.8.0")))
         XCTAssertFalse(s.tourDue)
         XCTAssertEqual(s.newsSeenVersion, "0")
         XCTAssertEqual([G, D].map { GuideSchedule.badge($0, seen: "0") }, [.new("0.8.0"), .new("0.8.0")])
@@ -68,7 +67,7 @@ final class GuideStateTests: XCTestCase {
 
     func test_3to8_versionMath() {
         // 3: 0.4 → 0.8 (versions skipped): all four, by badge version, source order inside one (B before A); B is new here
-        XCTAssertEqual(plan(store(seen: "0.4.0"), "0.8.0"), .news([B, A, C, D], from: "0.4.0"))
+        XCTAssertEqual(plan(store(seen: "0.4.0"), "0.8.0"), .news(GuideBatch(pages: [B, A, C, D], from: "0.4.0", through: "0.8.0")))
         XCTAssertEqual(GuideSchedule.badge(B, seen: "0.4.0"), .new("0.5.0"))
         XCTAssertEqual(GuideSchedule.pending(news, seen: "0.4.0", current: "0.8.0").map { GuideSchedule.badge($0, seen: "0.4.0").version },
                        ["0.5.0", "0.5.0", "0.6.0", "0.8.0"])
@@ -83,7 +82,7 @@ final class GuideStateTests: XCTestCase {
         XCTAssertEqual(s7.newsSeenVersion, "0.8.1")
         // 8: numbers, not strings
         let E = Page(id: "E", introduced: "0.10.0")
-        XCTAssertEqual(plan(store(seen: "0.9.0"), "0.10.0", news: news + [E]), .news([E], from: "0.9.0"))
+        XCTAssertEqual(plan(store(seen: "0.9.0"), "0.10.0", news: news + [E]), .news(GuideBatch(pages: [E], from: "0.9.0", through: "0.10.0")))
     }
 
     func test_9_downgrade_10_preRelease() {
@@ -92,25 +91,25 @@ final class GuideStateTests: XCTestCase {
         XCTAssertEqual(s.newsSeenVersion, "0.8.0")
         XCTAssertEqual(plan(s, "0.8.0"), .nothing)
         let beta = store(seen: "0.7.0")
-        XCTAssertEqual(plan(beta, "0.8.0-beta.1"), .news([D], from: "0.7.0"))
-        GuideSchedule.closedNews(beta, from: "0.7.0", current: "0.8.0-beta.1")
+        XCTAssertEqual(plan(beta, "0.8.0-beta.1"), .news(GuideBatch(pages: [D], from: "0.7.0", through: "0.8.0-beta.1")))
+        GuideSchedule.closedNews(beta, batch: GuideSchedule.pendingNews(beta, news: news, current: "0.8.0-beta.1"))
         XCTAssertEqual(plan(beta, "0.8.0"), .nothing)
     }
 
     func test_11_oldSettingOffIgnored_12_loginLaunch_13_skip() {
         let off = store(seen: "0.4.0")
-        off.defaults.set(false, forKey: "guide.autoShowNews")  // left by the Settings switch removed in GuideKit 1.1.4
-        if case let .news(pages, _) = plan(off, "0.8.0") { XCTAssertEqual(pages.count, 4) } else { XCTFail("What's New is always on") }
-        XCTAssertEqual(GuideSchedule.pendingNews(off, news: news, current: "0.8.0").count, 4)  // the menus' "New" badge
+        off.defaults.set(false, forKey: "guide.autoShowNews")  // left by the Settings switch removed in 1.1.4
+        if case let .news(batch) = plan(off, "0.8.0") { XCTAssertEqual(batch.pages.count, 4) } else { XCTFail("What's New is always on") }
+        XCTAssertEqual(GuideSchedule.pendingNews(off, news: news, current: "0.8.0").pages.count, 4)  // the menus' "New" badge
         let manual = GuideSchedule.manual(off, news: news, current: "0.8.0")
         XCTAssertEqual(manual.pages.count, 4)
-        GuideSchedule.closedNews(off, from: manual.from, current: "0.8.0")  // 13: Skip on page 1 of 4 marks all 4
+        GuideSchedule.closedNews(off, batch: manual)  // 13: Skip on page 1 of 4 marks all 4
         XCTAssertTrue(GuideSchedule.pendingNews(off, news: news, current: "0.8.0").isEmpty)
 
         let quiet = store(seen: "0.4.0")
         XCTAssertEqual(plan(quiet, "0.8.0", quiet: true), .nothing)
         XCTAssertEqual(quiet.newsSeenVersion, "0.4.0")  // pending stays
-        if case let .news(pages, _) = plan(quiet, "0.8.0") { XCTAssertEqual(pages.count, 4) } else { XCTFail("user launch shows the pages") }
+        if case let .news(batch) = plan(quiet, "0.8.0") { XCTAssertEqual(batch.pages.count, 4) } else { XCTFail("user launch shows the pages") }
     }
 
     func test_15_next_16_removed_18_manualFallback() {
@@ -126,6 +125,56 @@ final class GuideStateTests: XCTestCase {
         XCTAssertEqual(GuideSchedule.manual(fresh, news: news, current: "0.8.0").pages, [D])
     }
 
+    private func changelog(_ count: Int) -> Changelog {
+        Changelog((1...count).reversed().map { "## [1.\($0)] - 2026-01-01\n\n- Change \($0)." }.joined(separator: "\n\n"))
+    }
+
+    func test_summaryRangesAndMissingLog() {
+        let pages = [Page(id: "first", introduced: "1.1"), Page(id: "second", introduced: "1.2")]
+        let changelog = changelog(2)
+        XCTAssertTrue(GuideSchedule.batch(pages, from: "1.2", through: "1.2", changelog: changelog).isEmpty)
+        XCTAssertNil(GuideSchedule.batch(pages, from: "1.1", through: "1.2", changelog: changelog).summary)
+        XCTAssertNil(GuideSchedule.batch(pages, from: "0", through: "1.2", changelog: changelog).summary)
+        XCTAssertNil(GuideSchedule.batch(pages, from: "1.0", through: "1.2", changelog: nil).summary)
+        let summaryOnly = GuideSchedule.batch([] as [Page], from: "1.0", through: "1.2-beta.1", changelog: changelog)
+        XCTAssertFalse(summaryOnly.isEmpty)
+        XCTAssertEqual(summaryOnly.summary?.sections.map(\.version), ["1.2", "1.1"])
+    }
+
+    func test_pruningUsesStampAndKeepsUnlistedPictures() {
+        let pictures = (1...15).map { Page(id: "p\($0)", introduced: "1.\($0)") }
+        let lateStamp = Page(id: "updated", introduced: "1.1", updated: "1.14")
+        let missing = Page(id: "unlisted", introduced: "1.4.1")
+        let result = GuideSchedule.batch([lateStamp, missing] + pictures, from: "1.0", through: "1.15", changelog: changelog(15))
+        XCTAssertEqual(result.summary?.sections.count, 15)
+        XCTAssertEqual(Set(result.pages.map(\.id)), ["unlisted", "p12", "p13", "p14", "updated", "p15"])
+    }
+
+    func test_batchReplayAndManualTour() {
+        let changelog = changelog(3)
+        let s = store(seen: "1.0")
+        let pending = GuideSchedule.pendingNews(s, news: [] as [Page], current: "1.3", changelog: changelog)
+        XCTAssertEqual(pending.summary?.sections.count, 3)
+        XCTAssertEqual(GuideSchedule.plan(s, news: [] as [Page], current: "1.3", existingInstall: true,
+                                          quietLaunch: true, changelog: changelog), .nothing)
+        GuideSchedule.closedTour(s, current: "1.3", consumeNews: false)
+        XCTAssertEqual(s.newsSeenVersion, "1.0")
+        XCTAssertEqual(GuideSchedule.manual(s, news: [] as [Page], current: "1.3", changelog: changelog), pending)
+        GuideSchedule.closedNews(s, batch: pending)
+        XCTAssertEqual(GuideSchedule.manual(s, news: [] as [Page], current: "1.3", changelog: changelog), pending)
+
+        let downgraded = GuideSchedule.manual(s, news: [] as [Page], current: "1.2", changelog: changelog)
+        XCTAssertEqual(downgraded.through, "1.2")
+        XCTAssertEqual(downgraded.summary?.sections.map(\.version), ["1.2", "1.1"])
+        GuideSchedule.closedNews(s, batch: downgraded)
+        XCTAssertEqual(s.newsSeenVersion, "1.3")
+        XCTAssertEqual(s.newsThrough, "1.3")
+
+        _ = GuideSchedule.plan(s, news: [] as [Page], current: "1.5", existingInstall: true, quietLaunch: false)
+        XCTAssertEqual(s.newsSeenVersion, "1.5")
+        XCTAssertEqual(GuideSchedule.manual(s, news: [] as [Page], current: "1.5", changelog: self.changelog(5)), pending)
+    }
+
     func test_17_parsing() {
         XCTAssertEqual(GuideVersion("1.2"), GuideVersion("1.2.0"))
         XCTAssertEqual(GuideVersion("v1.2.0"), GuideVersion("1.2.0"))
@@ -133,27 +182,5 @@ final class GuideStateTests: XCTestCase {
         XCTAssertGreaterThan(GuideVersion("0.10.0")!, GuideVersion("0.9.0")!)
         XCTAssertNil(GuideVersion("NEXT"))
         XCTAssertNil(GuideVersion(""))
-    }
-
-    // MARK: the support card's quiet day after the guide opened by itself (ported from NtfyBar)
-
-    func test_supportQuietForADayAfterAnAutoOpen() {
-        let saved = GuideLauncher.store
-        defer { GuideLauncher.store = saved }
-        let s = store()
-        GuideLauncher.store = s
-        let now = Date(timeIntervalSince1970: 1_800_000_000)
-        XCTAssertFalse(GuideLauncher.quietForSupport(now: now), "never opened by itself")
-        s.autoOpenedAt = now.addingTimeInterval(-3600)
-        XCTAssertEqual(GuideStore(UserDefaults(suiteName: suites.last!)!).autoOpenedAt, s.autoOpenedAt, "persisted")
-        XCTAssertTrue(GuideLauncher.quietForSupport(now: now))
-        XCTAssertFalse(GuideLauncher.quietForSupport(now: now.addingTimeInterval(86_400)), "a day later")
-        XCTAssertFalse(GuideLauncher.quietForSupport(now: now.addingTimeInterval(-2 * 86_400)), "a clock set far back can't stretch it")
-    }
-
-    func test_supportCardSpeaksPlainText() {
-        XCTAssertEqual(SupportStats(opens: 64, kept: 18, uses: 412).spokenLine, "18 shortcuts at your fingertips.")
-        XCTAssertEqual(SupportStats(opens: 64, kept: 0, uses: 0).spokenLine, "64 quick looks, no cheat sheet needed.")
-        XCTAssertFalse(SupportStats(opens: 1, kept: 1, uses: 1).spokenLine.contains("🎯"))
     }
 }

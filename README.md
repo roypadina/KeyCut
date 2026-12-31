@@ -145,8 +145,7 @@ Scripts/package_app.sh            # writes dist/KeyCut.app
 ## Usage
 
 The same six steps as the KeyCut Guide, which opens once by itself (after Welcome on a new install) and any time from
-the **?** button in the quick list and the Shortcuts window, **Help › KeyCut Guide** or the menu-bar menu. After an update that brings new features, a short What's New shows just
-those, once (not at a login start: a **New** badge waits in the menu; **Help › What's New in KeyCut** opens it again):
+the **?** button in the quick list and the Shortcuts window, **Help › KeyCut Guide** or the menu-bar menu. What's New shows changes since the version you last saw. At login, a **New** badge waits in the menu. Open the same changes again from **Help › What's New in KeyCut**.
 
 1. **KeyCut lives in the menu bar.** A dot on its icon means shortcuts wait in Review. Click the icon, or press
    your quick-list keys, to see your list from any app, most used first. ⋯ › Sort Quick List picks Recently Used, or
@@ -215,8 +214,8 @@ each command's name, keys and menu; it never clicks, opens menus or types. Witho
   leaves your Mac. It reads other apps' sandbox containers only for MaccyPlus's settings (when you open Settings ›
   Sources) and, if you turn on **Also read sandboxed apps' hotkeys** there, each installed sandboxed app's own
   preference file (macOS asks once; nothing else in a container, never Group Containers).
-- **Nothing leaves your Mac** except Sparkle update checks: KeyCut asks once (on its second launch) whether to
-  check for updates automatically; with your yes it downloads the release feed from GitHub once a day.
+- **Update checks** download the public release feed from GitHub. In **Settings → General → Updates**, pick **Right away**, **Once a week**, **Quietly**, or **Never check**. **Check for Updates…** checks now.
+  Drag the update pop-up to move it, or choose **Later** for tomorrow or a week from now.
 - Your shortcuts live in `~/Library/Application Support/KeyCut/` (`kept.json`, `ignored.json`, `pending.json`,
   `state.json`, `known.json`, `presets.json`, `usage.json`, `order.json`); settings in the defaults domain
   `com.padina.keycut`. `usage.json` holds only a row id, a count and the last use for each built-in or menu row the

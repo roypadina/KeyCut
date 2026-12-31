@@ -34,7 +34,7 @@ struct AboutView: View {
                 Text("Version \(info["CFBundleShortVersionString"] as? String ?? "") (\(info["CFBundleVersion"] as? String ?? ""))")
                     .font(.callout)
                     .foregroundStyle(Theme.look.secondaryInk)
-                Button("Check for Updates…") { Updates.check() }.pdButton(tip: "Check for a newer version of KeyCut").padding(.top, 4)
+                Button("Check for Updates…") { Updates.check() }.disabled(!Updates.notice.canCheck).pdButton(tip: "Check for a newer version of KeyCut").padding(.top, 4)
             }
 
             VStack(spacing: 8) {

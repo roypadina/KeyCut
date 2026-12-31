@@ -92,7 +92,9 @@ final class StatusController: NSObject {
         menu.addItem(action("Find a Free Shortcut…", #selector(findFree)))
         menu.addItem(action("Scan This Mac…", #selector(scanMac)))
         menu.addItem(.separator())
-        menu.addItem(action(Updates.menuTitle, #selector(checkForUpdates)))
+        let update = action(Updates.menuTitle, #selector(checkForUpdates))
+        if !Updates.notice.canCheck { update.action = nil }
+        menu.addItem(update)
         menu.addItem(action("Settings…", #selector(openSettings), key: ","))
         menu.addItem(.separator())
         menu.addItem(action("KeyCut Guide", #selector(openGuide)))
@@ -143,7 +145,7 @@ final class StatusController: NSObject {
     @objc private func openIgnored() { ShortcutsWindow.shared.show(page: .ignored) }
     @objc private func newShortcut() { ShortcutsWindow.shared.present(EditorRequest()) }
     @objc private func findFree() { ToolWindows.showFinder(controller) }
-    @objc private func checkForUpdates() { Updates.check() }
+    @objc private func checkForUpdates() { Updates.menuAction() }
     @objc private func openSettings() { SettingsWindow.shared.show() }
     @objc private func openGuide() { GuideWindow.showTour() }
     @objc private func openNews() { GuideWindow.showNews() }

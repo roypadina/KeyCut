@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Choose how often to hear about updates in Settings, and see changes from missed releases together in What’s New.
+- Drag the update pop-up or choose Later to see it tomorrow or in a week.
+
 ## [0.2.0] - 2026-12-27
 
 ### Added

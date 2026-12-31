@@ -54,6 +54,10 @@ enum GuideApp {
                   title: "Correct a shortcut's app",
                   text: "Right-click a row. Belongs To picks the app behind a Global shortcut, Not NtfyBar drops a wrong guess, and Ignore This Clash hides a warning you don't need. You can undo each one.",
                   picture: "A shortcut row guessed as NtfyBar's, with its right-click menu: Not NtfyBar, Ignore This Clash and Belongs To.", art: .owner),
+        GuidePage(news: "update-choice", introduced: "NEXT",
+                  title: "Choose when to hear about updates",
+                  text: "In Settings › General › Updates, choose Right away, Once a week, Quietly, or Never check. Drag an update pop-up to move it, or choose Later to see it tomorrow or in a week.",
+                  picture: "The Updates settings with Quietly selected and a new version ready.", art: .updates),
         GuidePage(news: "fixes", introduced: "0.1.2", updated: "0.2.0", changed: "Lists the fixes in this update",
                   title: "Fixes in this update",
                   text: "A Global shortcut saved with No app no longer shows another app's icon just because that app uses the same keys. It shows a warning instead, such as \"NtfyBar also uses these keys\".",
@@ -76,7 +80,7 @@ enum GuideApp {
 }
 
 /// One picture per page; a What's New page adds its case here and its view in `GuidePicture`.
-enum GuideArt: CaseIterable { case menuBar, newItems, window, find, scan, yours, owner, fixed }
+enum GuideArt: CaseIterable { case updates, menuBar, newItems, window, find, scan, yours, owner, fixed }
 
 /// One page's picture: KeyCut's own rows and keycaps with made-up, fixed entries (stable renders).
 struct GuidePicture: View {
@@ -100,6 +104,10 @@ struct GuidePicture: View {
 
     var body: some View {
         switch art {
+        case .updates:
+            UpdateSettingsRows(choice: .constant(.quiet), quietPopUp: .constant(false), automaticInstall: false,
+                               version: "2.7.0", canCheck: true, showWhatsNew: {}, check: {})
+                .frame(width: 440)
         case .menuBar: menuBar
         case .newItems: newItems
         case .window: window

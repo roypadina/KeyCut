@@ -8,7 +8,9 @@ KIT="${KIT:-$HERE}"; [ -f "$KIT/DemoKit.swift" ] || KIT="$HERE/../kit"          
 APP="${APP_SRC:-$HERE/../..}"                                                   # repo: docs/demo -> repo root
 GIF="${GIF:-$HERE/../demo.gif}"                                                 # repo: docs/demo.gif
 BUILD="${BUILD:-${TMPDIR:-/tmp}/keycut-demo}"                                   # never inside the repo (hundreds of MB of frames)
-mkdir -p "$BUILD"
+DEMO="$BUILD/Demo.app/Contents"
+mkdir -p "$DEMO/MacOS" "$DEMO/Resources"
+cp "$HERE/../../CHANGELOG.md" "$DEMO/Resources/"
 # The look comes from the package SwiftPM fetched (`swift build` once first): built as its own static module.
 "$APP/.build/checkouts/PadinaDesignSystem/Scripts/build-module.sh" "$BUILD" "$(uname -m)-apple-macos14"
 # The logic lives in KeyCutCore; the UI sources `import KeyCutCore`. Both become static modules (UI with -enable-testing, so the scene can
@@ -23,10 +25,10 @@ SPARKLE="${SPARKLE:-$APP/.build/artifacts/sparkle/Sparkle/Sparkle.xcframework/ma
 swiftc -swift-version 6 -O -parse-as-library -enable-testing -emit-library -static -module-name KeyCutApp -emit-module -emit-module-path "$BUILD/KeyCutApp.swiftmodule" \
   -I "$BUILD" -F "$SPARKLE" -suppress-warnings -o "$BUILD/libKeyCutApp.a" "${UI[@]}"
 swiftc -swift-version 5 -parse-as-library -O -suppress-warnings -I "$BUILD" -L "$BUILD" -F "$SPARKLE" -framework Sparkle -Xlinker -rpath -Xlinker "$SPARKLE" \
-  -lKeyCutApp -lKeyCutCore -lPadinaDesignSystem -o "$BUILD/demo" "$KIT/DemoKit.swift" "$APP/Tests/KeyCutScreenshotTests/Fixtures.swift" "$HERE/scene.swift"
+  -lKeyCutApp -lKeyCutCore -lPadinaDesignSystem -o "$DEMO/MacOS/demo" "$KIT/DemoKit.swift" "$APP/Tests/KeyCutScreenshotTests/Fixtures.swift" "$HERE/scene.swift"
 rm -rf "$BUILD/frames"
 KEYCUT_ASSETS="$APP/Assets/icons" \
-  "$BUILD/demo" "$BUILD/frames" 30 -AppleLocale en_US -AppleLanguages "(en)"     # en_US: "1 hour ago", "9:41 AM"-style text
+  "$DEMO/MacOS/demo" "$BUILD/frames" 30 -AppleLocale en_US -AppleLanguages "(en)"     # en_US: "1 hour ago", "9:41 AM"-style text
 POSTER=${POSTER:-165}  # the Remember form open in the quick list (shows the app, never the empty desktop)
 "$KIT/encode.sh" "$BUILD/frames" "$GIF" "${MP4:-}" "${WEBP:-}" "${POSTER:-}"
 rm -rf "$BUILD/frames"                                                            # only after a successful encode (set -e)

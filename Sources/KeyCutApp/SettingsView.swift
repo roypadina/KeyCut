@@ -79,6 +79,8 @@ struct GeneralSettingsView: View {
                 LaunchAtLoginToggle(row: true)  // cli: settings launch-at-login
             }
 
+            UpdateSettingsGroup(notice: Updates.notice)
+
             PDGroup("About") {
                 PDBlock {
                     VStack(alignment: .leading, spacing: 10) {
@@ -91,7 +93,6 @@ struct GeneralSettingsView: View {
                                 Text("KeyCut").font(PDType.title)
                                 Text("Version " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"))
                                     .foregroundStyle(Theme.look.secondaryInk)
-                                Button("Check for Updates…") { Updates.check() }.pdButton(small: true, tip: "Check for a newer version of KeyCut")  // cli: none (Sparkle checks now; updates.automatic is the setting)
                             }
                         }
                         HStack(spacing: PDSpace.gap) {
