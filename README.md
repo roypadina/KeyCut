@@ -214,7 +214,7 @@ each command's name, keys and menu; it never clicks, opens menus or types. Witho
   leaves your Mac. It reads other apps' sandbox containers only for MaccyPlus's settings (when you open Settings ›
   Sources) and, if you turn on **Also read sandboxed apps' hotkeys** there, each installed sandboxed app's own
   preference file (macOS asks once; nothing else in a container, never Group Containers).
-- **Update checks** download the public release feed from GitHub. In **Settings → General → Updates**, pick **Right away**, **Once a week**, **Quietly**, or **Never check**. **Check for Updates…** checks now.
+- **Update checks** download the public release feed from GitHub. In **Settings → General → Updates**, choose when a pop-up tells you about a new version: **When it is out**, **Once a week** or **Never**. A new version always shows in Settings and the menu. Turn off **Check for new versions every day** to stop the checks. **Check for Updates…** checks now.
   Drag the update pop-up to move it, or choose **Later** for tomorrow or a week from now.
 - Your shortcuts live in `~/Library/Application Support/KeyCut/` (`kept.json`, `ignored.json`, `pending.json`,
   `state.json`, `known.json`, `presets.json`, `usage.json`, `order.json`); settings in the defaults domain

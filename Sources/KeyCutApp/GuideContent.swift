@@ -56,8 +56,8 @@ enum GuideApp {
                   picture: "A shortcut row guessed as NtfyBar's, with its right-click menu: Not NtfyBar, Ignore This Clash and Belongs To.", art: .owner),
         GuidePage(news: "update-choice", introduced: "NEXT",
                   title: "Choose when to hear about updates",
-                  text: "In Settings › General › Updates, choose Right away, Once a week, Quietly, or Never check. Drag an update pop-up to move it, or choose Later to see it tomorrow or in a week.",
-                  picture: "The Updates settings with Quietly selected and a new version ready.", art: .updates),
+                  text: "In Settings › General › Updates, choose when a pop-up tells you about a new version: when it is out, once a week or never. Settings and the menu always show it. Drag the pop-up to move it, or choose Later to see it tomorrow or in a week.",
+                  picture: "The Updates settings with Once a week selected and a new version ready.", art: .updates),
         GuidePage(news: "fixes", introduced: "0.1.2", updated: "0.2.0", changed: "Lists the fixes in this update",
                   title: "Fixes in this update",
                   text: "A Global shortcut saved with No app no longer shows another app's icon just because that app uses the same keys. It shows a warning instead, such as \"NtfyBar also uses these keys\".",
@@ -105,8 +105,8 @@ struct GuidePicture: View {
     var body: some View {
         switch art {
         case .updates:
-            UpdateSettingsRows(choice: .constant(.quiet), quietPopUp: .constant(false), automaticInstall: false,
-                               version: "2.7.0", canCheck: true, showWhatsNew: {}, check: {})
+            UpdateSettingsRows(checks: .constant(true), choice: .constant(.weekly), automaticInstall: false,
+                               version: "2.7.0", canCheck: true, showWhatsNew: {}, openReleaseNotes: {}, check: {})
                 .frame(width: 440)
         case .menuBar: menuBar
         case .newItems: newItems

@@ -5,6 +5,7 @@ import Sparkle
 @MainActor enum Updates {
     static let notice = UpdateNotice(
         name: GuideApp.name, theme: GuideApp.theme,
+        releaseNotes: URL(string: "https://github.com/roypadina/KeyCut/blob/main/CHANGELOG.md")!,
         isBusy: {
             GuideApp.isBusy || GuideWindow.isShowing || NSApp.windows.contains { $0 is QuickPanel && $0.isVisible }
         },
